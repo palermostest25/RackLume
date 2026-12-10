@@ -1,0 +1,1033 @@
+{
+  "data": [
+    {
+      "id": "storage-eff81696f73cd21c",
+      "type": "storage",
+      "name": ".mgr",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.64846317Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-ceph-pool-.mgr"
+      },
+      "canonicalIdentity": {
+        "displayName": ".mgr",
+        "hostname": ".mgr",
+        "platformId": "cluster",
+        "primaryId": "storage:proxmox-ceph-pool-.mgr",
+        "aliases": [
+          "storage:proxmox-ceph-pool-.mgr",
+          "proxmox-ceph-pool-.mgr",
+          "cluster",
+          ".mgr",
+          "storage-eff81696f73cd21c"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          ".mgr",
+          "cluster"
+        ]
+      },
+      "metrics": {},
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-ceph-pool-.mgr",
+        "nodeName": "cluster",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "ceph",
+        "content": "ceph",
+        "contentTypes": [
+          "ceph"
+        ],
+        "aliasIds": [
+          "agent:proxmox-ceph-pool-.mgr"
+        ],
+        "shared": true,
+        "enabled": true,
+        "active": true,
+        "isCeph": true,
+        "isZfs": false,
+        "pool": ".mgr"
+      }
+    },
+    {
+      "id": "storage-2b1d30b4226b5e31",
+      "type": "storage",
+      "name": "local",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.647603224Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-local"
+      },
+      "canonicalIdentity": {
+        "displayName": "local",
+        "hostname": "local",
+        "platformId": "proxmox",
+        "primaryId": "storage:proxmox-local",
+        "aliases": [
+          "storage:proxmox-local",
+          "proxmox-local",
+          "proxmox",
+          "local",
+          "storage-2b1d30b4226b5e31"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias",
+            "path"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "local",
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 181255876608,
+          "total": 241928577024,
+          "percent": 74.92123453857992,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-local",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "dir",
+        "content": "backup,images,iso,rootdir,snippets,vztmpl",
+        "contentTypes": [
+          "backup",
+          "images",
+          "iso",
+          "rootdir",
+          "snippets",
+          "vztmpl"
+        ],
+        "shared": false,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "consumerCount": 13,
+        "consumerTypes": [
+          "system-container"
+        ],
+        "topConsumers": [
+          {
+            "resourceId": "system-container-badc56562eb80117",
+            "resourceType": "system-container",
+            "name": "1Panel",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-25f89a6e67614013",
+            "resourceType": "system-container",
+            "name": "AI",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-9b508caaf6761812",
+            "resourceType": "system-container",
+            "name": "Bambuddy",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-5d28a8f2b2f8d4dc",
+            "resourceType": "system-container",
+            "name": "BlitzOS",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-51d97ce41d2a6370",
+            "resourceType": "system-container",
+            "name": "DiscordBots",
+            "diskCount": 1
+          }
+        ],
+        "consumerImpactSummary": "Puts backups for 13 protected workloads at risk: 1Panel, AI, Bambuddy, and 10 more",
+        "postureSummary": "Puts backups for 13 protected workloads at risk: 1Panel, AI, Bambuddy, and 10 more",
+        "path": "/var/lib/vz"
+      }
+    },
+    {
+      "id": "storage-1815dc9942f28a0a",
+      "type": "storage",
+      "name": "NAS",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.6475088Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-cluster-NAS"
+      },
+      "canonicalIdentity": {
+        "displayName": "NAS",
+        "hostname": "NAS",
+        "platformId": "cluster",
+        "primaryId": "storage:proxmox-cluster-NAS",
+        "aliases": [
+          "storage:proxmox-cluster-NAS",
+          "proxmox-cluster-NAS",
+          "cluster",
+          "NAS",
+          "storage-1815dc9942f28a0a"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias",
+            "path"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "NAS",
+          "cluster"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 5591272914944,
+          "total": 8801254506496,
+          "percent": 63.52813579947282,
+          "unit": "bytes"
+        }
+      },
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-cluster-NAS",
+        "nodeName": "cluster",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "cifs",
+        "content": "backup,images,import,iso,rootdir,snippets,vztmpl",
+        "contentTypes": [
+          "backup",
+          "images",
+          "import",
+          "iso",
+          "rootdir",
+          "snippets",
+          "vztmpl"
+        ],
+        "shared": true,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "nodes": [
+          "proxmox"
+        ],
+        "path": "/mnt/pve/NAS"
+      }
+    },
+    {
+      "id": "storage-63a2aa5921341960",
+      "type": "storage",
+      "name": "PBS",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.647534967Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-cluster-PBS"
+      },
+      "canonicalIdentity": {
+        "displayName": "PBS",
+        "hostname": "PBS",
+        "platformId": "cluster",
+        "primaryId": "storage:proxmox-cluster-PBS",
+        "aliases": [
+          "storage:proxmox-cluster-PBS",
+          "proxmox-cluster-PBS",
+          "cluster",
+          "PBS",
+          "storage-63a2aa5921341960"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "PBS",
+          "cluster"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 1414178656256,
+          "total": 2163360034816,
+          "percent": 65.36954707015654,
+          "unit": "bytes"
+        }
+      },
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-cluster-PBS",
+        "nodeName": "cluster",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "pbs",
+        "content": "backup",
+        "contentTypes": [
+          "backup"
+        ],
+        "shared": true,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "nodes": [
+          "proxmox"
+        ]
+      }
+    },
+    {
+      "id": "ceph-f207484be3ba54c1",
+      "type": "ceph",
+      "name": "proxmox Ceph",
+      "status": "warning",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.64841489Z",
+      "health": {
+        "verdict": "attention",
+        "reasons": [
+          {
+            "code": "warning_alert",
+            "detail": "resource-incident"
+          }
+        ]
+      },
+      "discoveryTarget": {
+        "resourceType": "ceph",
+        "agentId": "00000000-0000-4000-8000-000000000002",
+        "resourceId": "ceph-f207484be3ba54c1",
+        "hostname": "proxmox Ceph"
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "00000000-0000-4000-8000-000000000002"
+      },
+      "canonicalIdentity": {
+        "displayName": "proxmox Ceph",
+        "hostname": "proxmox Ceph",
+        "platformId": "proxmox Ceph",
+        "primaryId": "storage:00000000-0000-4000-8000-000000000002",
+        "aliases": [
+          "storage:00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000002",
+          "ceph-f207484be3ba54c1",
+          "proxmox Ceph",
+          "proxmox",
+          "agent:00000000-0000-4000-8000-000000000002"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "ceph cluster resource; status warning; sources proxmox; 1 incident, warning severity; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z"
+        }
+      },
+      "identity": {
+        "machineId": "00000000-0000-4000-8000-000000000002",
+        "hostnames": [
+          "proxmox Ceph",
+          "proxmox"
+        ]
+      },
+      "metrics": {},
+      "tags": [
+        "ceph",
+        "warn",
+        "proxmox"
+      ],
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "incidents": [
+        {
+          "provider": "ceph",
+          "nativeId": "00000000-0000-4000-8000-000000000002",
+          "code": "ceph_cluster_health",
+          "severity": "warning",
+          "source": "host-agent",
+          "summary": "mon proxmox is low on available space; Reduced data availability: 1 pg inactive, 1 pg stale; Degraded data redundancy: 1 pg undersized; OSD count 0 < osd_pool_default_size 3",
+          "startedAt": "2026-12-10T08:31:08.735697245Z",
+          "confirmationsRequired": 2,
+          "recoveryConfirmationsRequired": 2
+        }
+      ],
+      "incidentCount": 1,
+      "incidentCode": "ceph_cluster_health",
+      "incidentSeverity": "warning",
+      "incidentSummary": "mon proxmox is low on available space; Reduced data availability: 1 pg inactive, 1 pg stale; Degraded data redundancy: 1 pg undersized; OSD count 0 < osd_pool_default_size 3",
+      "incidentCategory": "health",
+      "incidentLabel": "Resource Health Issue",
+      "incidentPriority": 3050,
+      "incidentUrgency": "plan",
+      "incidentAction": "Review storage health and plan corrective action",
+      "ceph": {
+        "fsid": "00000000-0000-4000-8000-000000000002",
+        "healthStatus": "WARN",
+        "healthMessage": "mon proxmox is low on available space; Reduced data availability: 1 pg inactive, 1 pg stale; Degraded data redundancy: 1 pg undersized; OSD count 0 < osd_pool_default_size 3",
+        "healthChecks": [
+          {
+            "code": "MON_DISK_LOW",
+            "severity": "HEALTH_WARN",
+            "summary": "mon proxmox is low on available space"
+          },
+          {
+            "code": "PG_AVAILABILITY",
+            "severity": "HEALTH_WARN",
+            "summary": "Reduced data availability: 1 pg inactive, 1 pg stale"
+          },
+          {
+            "code": "PG_DEGRADED",
+            "severity": "HEALTH_WARN",
+            "summary": "Degraded data redundancy: 1 pg undersized"
+          },
+          {
+            "code": "TOO_FEW_OSDS",
+            "severity": "HEALTH_WARN",
+            "summary": "OSD count 0 < osd_pool_default_size 3"
+          }
+        ],
+        "poolHealth": {
+          "scope": "cluster",
+          "provider": "ceph",
+          "nativeId": "00000000-0000-4000-8000-000000000002",
+          "canonicalState": "DEGRADED",
+          "nativeState": "WARN",
+          "severity": "warning",
+          "summary": "mon proxmox is low on available space; Reduced data availability: 1 pg inactive, 1 pg stale; Degraded data redundancy: 1 pg undersized; OSD count 0 < osd_pool_default_size 3",
+          "recommendation": "Review the native Ceph health checks, avoid high-risk cluster changes, and restore HEALTH_OK.",
+          "source": "host-agent",
+          "evidenceCodes": [
+            "MON_DISK_LOW",
+            "PG_AVAILABILITY",
+            "PG_DEGRADED",
+            "TOO_FEW_OSDS"
+          ],
+          "observedAt": "2026-12-10T08:31:08.735697245Z"
+        },
+        "numMons": 1,
+        "numMgrs": 0,
+        "numOsds": 0,
+        "numOsdsUp": 0,
+        "numOsdsIn": 0,
+        "numPGs": 1,
+        "pools": [
+          {
+            "name": ".mgr",
+            "storedBytes": 0,
+            "availableBytes": 0,
+            "objects": 3,
+            "percentUsed": 0
+          }
+        ],
+        "services": [
+          {
+            "type": "mon",
+            "running": 1,
+            "total": 1
+          },
+          {
+            "type": "mgr",
+            "running": 0,
+            "total": 0
+          },
+          {
+            "type": "osd",
+            "running": 0,
+            "total": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "storage-829e9b19248fc640",
+      "type": "storage",
+      "name": "SSD",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.64756027Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-SSD"
+      },
+      "canonicalIdentity": {
+        "displayName": "SSD",
+        "hostname": "SSD",
+        "platformId": "proxmox",
+        "primaryId": "storage:proxmox-SSD",
+        "aliases": [
+          "storage:proxmox-SSD",
+          "proxmox-SSD",
+          "proxmox",
+          "SSD",
+          "storage-829e9b19248fc640"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias",
+            "path"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "SSD",
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 349553131520,
+          "total": 471416549376,
+          "percent": 74.14952486981906,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-SSD",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "dir",
+        "content": "backup,images,iso,rootdir,snippets,vztmpl",
+        "contentTypes": [
+          "backup",
+          "images",
+          "iso",
+          "rootdir",
+          "snippets",
+          "vztmpl"
+        ],
+        "shared": false,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "consumerCount": 16,
+        "consumerTypes": [
+          "system-container"
+        ],
+        "topConsumers": [
+          {
+            "resourceId": "system-container-32c24dc8ee7c977d",
+            "resourceType": "system-container",
+            "name": "Arcane",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-387108cfbd054489",
+            "resourceType": "system-container",
+            "name": "Authentik",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-5efddd62b825c800",
+            "resourceType": "system-container",
+            "name": "ClaudeCode",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-2d857956dbfcf405",
+            "resourceType": "system-container",
+            "name": "FeilmanFoundation",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-caef009c93747c2f",
+            "resourceType": "system-container",
+            "name": "Forgejo",
+            "diskCount": 1
+          }
+        ],
+        "consumerImpactSummary": "Puts backups for 16 protected workloads at risk: Arcane, Authentik, ClaudeCode, and 13 more",
+        "postureSummary": "Puts backups for 16 protected workloads at risk: Arcane, Authentik, ClaudeCode, and 13 more",
+        "nodes": [
+          "proxmox"
+        ],
+        "path": "/mnt/pve/SSD"
+      }
+    },
+    {
+      "id": "storage-8110bdfec2172c3b",
+      "type": "storage",
+      "name": "SSD2",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.647584618Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-SSD2"
+      },
+      "canonicalIdentity": {
+        "displayName": "SSD2",
+        "hostname": "SSD2",
+        "platformId": "proxmox",
+        "primaryId": "storage:proxmox-SSD2",
+        "aliases": [
+          "storage:proxmox-SSD2",
+          "proxmox-SSD2",
+          "proxmox",
+          "SSD2",
+          "storage-8110bdfec2172c3b"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias",
+            "path"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "SSD2",
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 383858597888,
+          "total": 471416549376,
+          "percent": 81.42662755393339,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-SSD2",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "dir",
+        "content": "backup,images,iso,rootdir,snippets,vztmpl",
+        "contentTypes": [
+          "backup",
+          "images",
+          "iso",
+          "rootdir",
+          "snippets",
+          "vztmpl"
+        ],
+        "shared": false,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "consumerCount": 9,
+        "consumerTypes": [
+          "system-container"
+        ],
+        "topConsumers": [
+          {
+            "resourceId": "system-container-3b206ce64f670a35",
+            "resourceType": "system-container",
+            "name": "AMP",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-7142d85bf90d1b6e",
+            "resourceType": "system-container",
+            "name": "Coder",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-70f74d7667120f14",
+            "resourceType": "system-container",
+            "name": "Hermes",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-0e112b6c877ea0b2",
+            "resourceType": "system-container",
+            "name": "Kasm",
+            "diskCount": 1
+          },
+          {
+            "resourceId": "system-container-404a9180cf36a8eb",
+            "resourceType": "system-container",
+            "name": "LanScan",
+            "diskCount": 1
+          }
+        ],
+        "consumerImpactSummary": "Puts backups for 9 protected workloads at risk: AMP, Coder, Hermes, and 6 more",
+        "postureSummary": "Puts backups for 9 protected workloads at risk: AMP, Coder, Hermes, and 6 more",
+        "nodes": [
+          "proxmox"
+        ],
+        "path": "/mnt/pve/SSD2"
+      }
+    },
+    {
+      "id": "storage-cfe888a58bbdbf36",
+      "type": "storage",
+      "name": "truenas",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:05.056067906Z",
+      "updatedAt": "2026-12-10T08:31:13.647621481Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "metricsTarget": {
+        "resourceType": "storage",
+        "resourceId": "proxmox-cluster-truenas"
+      },
+      "canonicalIdentity": {
+        "displayName": "truenas",
+        "hostname": "truenas",
+        "platformId": "cluster",
+        "primaryId": "storage:proxmox-cluster-truenas",
+        "aliases": [
+          "storage:proxmox-cluster-truenas",
+          "proxmox-cluster-truenas",
+          "cluster",
+          "truenas",
+          "storage-cfe888a58bbdbf36"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "storage resource; status online; sources proxmox; redacted for cloud summary",
+      "platformScopes": [
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:05.056067906Z"
+        }
+      },
+      "identity": {
+        "hostnames": [
+          "truenas",
+          "cluster"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 226176,
+          "total": 3209981916928,
+          "percent": 0.00000704602100115423,
+          "unit": "bytes"
+        }
+      },
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-cluster-truenas",
+        "nodeName": "cluster",
+        "instance": "proxmox",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "storage": {
+        "type": "truenasplugin",
+        "content": "images",
+        "contentTypes": [
+          "images"
+        ],
+        "shared": true,
+        "enabled": true,
+        "active": true,
+        "isCeph": false,
+        "isZfs": false,
+        "nodes": [
+          "proxmox"
+        ]
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 100,
+    "total": 8,
+    "totalPages": 1
+  },
+  "aggregations": {
+    "total": 65,
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "byStatus": {
+      "offline": 16,
+      "online": 47,
+      "warning": 2
+    },
+    "bySource": {
+      "agent": 4,
+      "proxmox": 65
+    },
+    "policyPosture": {
+      "totalResources": 65,
+      "sensitivityCounts": {
+        "internal": 54,
+        "sensitive": 11
+      },
+      "routingCounts": {
+        "cloud-summary": 54,
+        "local-first": 11
+      },
+      "redactionCounts": {
+        "alias": 11,
+        "hostname": 11,
+        "path": 4,
+        "platform-id": 11
+      }
+    },
+    "platformAdmission": {
+      "proxmox": true,
+      "docker": false,
+      "kubernetes": false,
+      "truenas": false,
+      "vmware": false,
+      "standalone": false,
+      "availability": false
+    }
+  },
+  "facets": {
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "incidentCount": 1
+  }
+}

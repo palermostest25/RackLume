@@ -1,0 +1,548 @@
+{
+  "data": [
+    {
+      "id": "physical_disk-76a5fd00ac6e40eb",
+      "type": "physical_disk",
+      "name": "CT480BX500SSD1",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.648371399Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "discoveryTarget": {
+        "resourceType": "disk",
+        "agentId": "proxmox",
+        "resourceId": "physical_disk-76a5fd00ac6e40eb",
+        "hostname": "proxmox"
+      },
+      "metricsTarget": {
+        "resourceType": "disk",
+        "resourceId": "SERIALX"
+      },
+      "canonicalIdentity": {
+        "displayName": "CT480BX500SSD1",
+        "hostname": "proxmox",
+        "platformId": "proxmox",
+        "primaryId": "disk:SERIALX",
+        "aliases": [
+          "disk:SERIALX",
+          "SERIALX",
+          "proxmox",
+          "physical_disk-76a5fd00ac6e40eb",
+          "agent:proxmox",
+          "proxmox:proxmox:disk:dev-sdc"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "physical disk resource; status online; sources agent+proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "agent",
+        "proxmox-pve"
+      ],
+      "sources": [
+        "agent",
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "agent": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z",
+          "expectedUpdateIntervalSeconds": 15
+        },
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:30:53.775553304Z",
+          "expectedUpdateIntervalSeconds": 300
+        }
+      },
+      "identity": {
+        "machineId": "SERIALX",
+        "hostnames": [
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 0,
+          "total": 480103981056,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "tags": [
+        "sata",
+        "passed",
+        "proxmox"
+      ],
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-proxmox--dev-sdc",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "clusterName": "ItIsACluster",
+        "instance": "proxmox",
+        "host": "https://192.0.2.3:8006",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "physicalDisk": {
+        "devPath": "/dev/sdc",
+        "model": "CT480BX500SSD1",
+        "serial": "SERIAL/dev/sdc",
+        "wwn": "",
+        "diskType": "sata",
+        "controller": "0000:03:00.0",
+        "target": "0:0:3:0",
+        "sizeBytes": 480103981056,
+        "health": "PASSED",
+        "wearout": 36,
+        "temperature": 37,
+        "rpm": 0,
+        "used": "ext4",
+        "io": {
+          "device": "sdc",
+          "readBytes": 381199061504,
+          "writeBytes": 399357891584,
+          "readOps": 1818099,
+          "writeOps": 25298534,
+          "readTimeMs": 66467234,
+          "writeTimeMs": 428304702,
+          "ioTimeMs": 151498932
+        },
+        "collection": {
+          "serial": "SERIALx",
+          "temperature": {
+            "state": "available",
+            "source": "smartctl"
+          },
+          "io": {
+            "state": "available",
+            "source": "kernel_diskstats"
+          },
+          "controller": {
+            "state": "available",
+            "source": "sysfs"
+          },
+          "pool": {
+            "state": "available",
+            "source": "zpool"
+          }
+        },
+        "smart": {
+          "powerOnHours": 24620,
+          "powerCycles": 215,
+          "reallocatedSectors": 0,
+          "pendingSectors": 0,
+          "offlineUncorrectable": 0,
+          "udmaCrcErrors": 0
+        }
+      }
+    },
+    {
+      "id": "physical_disk-f4c22c798183f977",
+      "type": "physical_disk",
+      "name": "KINGSTON SUV400S37480G",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.648243804Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "discoveryTarget": {
+        "resourceType": "disk",
+        "agentId": "proxmox",
+        "resourceId": "physical_disk-f4c22c798183f977",
+        "hostname": "proxmox"
+      },
+      "metricsTarget": {
+        "resourceType": "disk",
+        "resourceId": "SERIALX"
+      },
+      "canonicalIdentity": {
+        "displayName": "KINGSTON SUV400S37480G",
+        "hostname": "proxmox",
+        "platformId": "proxmox",
+        "primaryId": "disk:SERIALX",
+        "aliases": [
+          "disk:SERIALX",
+          "SERIALX",
+          "proxmox",
+          "physical_disk-f4c22c798183f977",
+          "agent:proxmox",
+          "proxmox:proxmox:disk:dev-sdb"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "physical disk resource; status online; sources agent+proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "agent",
+        "proxmox-pve"
+      ],
+      "sources": [
+        "agent",
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "agent": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z",
+          "expectedUpdateIntervalSeconds": 15
+        },
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:30:53.775553304Z",
+          "expectedUpdateIntervalSeconds": 300
+        }
+      },
+      "identity": {
+        "machineId": "SERIALX",
+        "hostnames": [
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 0,
+          "total": 480103981056,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "tags": [
+        "sata",
+        "passed",
+        "proxmox"
+      ],
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-proxmox--dev-sdb",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "clusterName": "ItIsACluster",
+        "instance": "proxmox",
+        "host": "https://192.0.2.3:8006",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "physicalDisk": {
+        "devPath": "/dev/sdb",
+        "model": "KINGSTON_SUV400S37480G",
+        "serial": "SERIAL/dev/sdb",
+        "wwn": "",
+        "diskType": "sata",
+        "controller": "0000:03:00.0",
+        "target": "0:0:2:0",
+        "sizeBytes": 480103981056,
+        "health": "PASSED",
+        "wearout": 100,
+        "temperature": 38,
+        "rpm": 0,
+        "used": "ext4",
+        "io": {
+          "device": "sdb",
+          "readBytes": 23036883302400,
+          "writeBytes": 1115686252544,
+          "readOps": 413035735,
+          "writeOps": 64081033,
+          "readTimeMs": 397791457,
+          "writeTimeMs": 55830593,
+          "ioTimeMs": 128830285
+        },
+        "collection": {
+          "serial": "SERIALx",
+          "temperature": {
+            "state": "available",
+            "source": "smartctl"
+          },
+          "io": {
+            "state": "available",
+            "source": "kernel_diskstats"
+          },
+          "controller": {
+            "state": "available",
+            "source": "sysfs"
+          },
+          "pool": {
+            "state": "available",
+            "source": "zpool"
+          }
+        },
+        "smart": {
+          "powerOnHours": 38985,
+          "powerCycles": 4261,
+          "reallocatedSectors": 0,
+          "pendingSectors": 0,
+          "udmaCrcErrors": 0
+        }
+      }
+    },
+    {
+      "id": "physical_disk-973893b7abd254ce",
+      "type": "physical_disk",
+      "name": "SAMSUNG MZ7LN256HCHP-000H1",
+      "status": "warning",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.647898676Z",
+      "health": {
+        "verdict": "attention",
+        "reasons": [
+          {
+            "code": "degraded"
+          }
+        ]
+      },
+      "discoveryTarget": {
+        "resourceType": "disk",
+        "agentId": "proxmox",
+        "resourceId": "physical_disk-973893b7abd254ce",
+        "hostname": "proxmox"
+      },
+      "metricsTarget": {
+        "resourceType": "disk",
+        "resourceId": "SERIALX"
+      },
+      "canonicalIdentity": {
+        "displayName": "SAMSUNG MZ7LN256HCHP-000H1",
+        "hostname": "proxmox",
+        "platformId": "proxmox",
+        "primaryId": "disk:SERIALX",
+        "aliases": [
+          "disk:SERIALX",
+          "SERIALX",
+          "proxmox",
+          "physical_disk-973893b7abd254ce",
+          "agent:proxmox",
+          "proxmox:proxmox:disk:dev-sda"
+        ]
+      },
+      "policy": {
+        "sensitivity": "sensitive",
+        "routing": {
+          "scope": "local-first",
+          "redact": [
+            "hostname",
+            "platform-id",
+            "alias"
+          ]
+        }
+      },
+      "aiSafeSummary": "physical disk resource; status warning; sources agent+proxmox; linked to parent resource; redacted for cloud summary",
+      "platformScopes": [
+        "agent",
+        "proxmox-pve"
+      ],
+      "sources": [
+        "agent",
+        "proxmox"
+      ],
+      "sourceStatus": {
+        "agent": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z",
+          "expectedUpdateIntervalSeconds": 15
+        },
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:30:53.775553304Z",
+          "expectedUpdateIntervalSeconds": 300
+        }
+      },
+      "identity": {
+        "machineId": "SERIALX",
+        "hostnames": [
+          "proxmox"
+        ]
+      },
+      "metrics": {
+        "disk": {
+          "value": 0,
+          "used": 0,
+          "total": 256060514304,
+          "unit": "bytes"
+        }
+      },
+      "parentId": "agent-c53fadd01abcf8a9",
+      "parentName": "proxmox",
+      "tags": [
+        "sata",
+        "passed",
+        "proxmox"
+      ],
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-proxmox--dev-sda",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "clusterName": "ItIsACluster",
+        "instance": "proxmox",
+        "host": "https://192.0.2.3:8006",
+        "lastBackup": "0001-01-01T00:00:00Z"
+      },
+      "physicalDisk": {
+        "devPath": "/dev/sda",
+        "model": "SAMSUNG_MZ7LN256HCHP-000H1",
+        "serial": "SERIAL/dev/sda",
+        "wwn": "",
+        "diskType": "sata",
+        "controller": "0000:03:00.0",
+        "target": "0:0:1:0",
+        "sizeBytes": 256060514304,
+        "health": "PASSED",
+        "wearout": 7,
+        "temperature": 37,
+        "rpm": 0,
+        "used": "BIOS boot",
+        "io": {
+          "device": "sda",
+          "readBytes": 204705908736,
+          "writeBytes": 530890453504,
+          "readOps": 3647563,
+          "writeOps": 19371301,
+          "readTimeMs": 7099285,
+          "writeTimeMs": 49893463,
+          "ioTimeMs": 19720049
+        },
+        "collection": {
+          "serial": "SERIALx",
+          "temperature": {
+            "state": "available",
+            "source": "smartctl"
+          },
+          "io": {
+            "state": "available",
+            "source": "kernel_diskstats"
+          },
+          "controller": {
+            "state": "available",
+            "source": "sysfs"
+          },
+          "pool": {
+            "state": "available",
+            "source": "zpool"
+          }
+        },
+        "smart": {
+          "powerOnHours": 54951,
+          "powerCycles": 1062,
+          "reallocatedSectors": 1,
+          "offlineUncorrectable": 0,
+          "udmaCrcErrors": 36
+        },
+        "risk": {
+          "level": "warning",
+          "reasons": [
+            {
+              "code": "reallocated_sectors",
+              "severity": "warning",
+              "summary": "Reallocated sectors detected (1)"
+            },
+            {
+              "code": "wearout_low",
+              "severity": "warning",
+              "summary": "SSD life remaining is 7%"
+            },
+            {
+              "code": "crc_errors",
+              "severity": "monitor",
+              "summary": "UDMA CRC errors detected (36)"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 100,
+    "total": 3,
+    "totalPages": 1
+  },
+  "aggregations": {
+    "total": 65,
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "byStatus": {
+      "offline": 16,
+      "online": 47,
+      "warning": 2
+    },
+    "bySource": {
+      "agent": 4,
+      "proxmox": 65
+    },
+    "policyPosture": {
+      "totalResources": 65,
+      "sensitivityCounts": {
+        "internal": 54,
+        "sensitive": 11
+      },
+      "routingCounts": {
+        "cloud-summary": 54,
+        "local-first": 11
+      },
+      "redactionCounts": {
+        "alias": 11,
+        "hostname": 11,
+        "path": 4,
+        "platform-id": 11
+      }
+    },
+    "platformAdmission": {
+      "proxmox": true,
+      "docker": false,
+      "kubernetes": false,
+      "truenas": false,
+      "vmware": false,
+      "standalone": false,
+      "availability": false
+    }
+  },
+  "facets": {
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "incidentCount": 1
+  }
+}

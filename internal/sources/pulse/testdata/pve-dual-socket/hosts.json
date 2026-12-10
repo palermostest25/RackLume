@@ -1,0 +1,2097 @@
+{
+  "data": [
+    {
+      "id": "agent-c53fadd01abcf8a9",
+      "type": "agent",
+      "technology": "proxmox",
+      "name": "proxmox",
+      "status": "online",
+      "lastSeen": "2026-12-10T08:31:08.735697245Z",
+      "updatedAt": "2026-12-10T08:31:13.645167733Z",
+      "health": {
+        "verdict": "ok",
+        "reasons": []
+      },
+      "discoveryTarget": {
+        "resourceType": "agent",
+        "agentId": "00000000-0000-4000-8000-000000000001",
+        "resourceId": "00000000-0000-4000-8000-000000000001",
+        "hostname": "proxmox"
+      },
+      "metricsTarget": {
+        "resourceType": "agent",
+        "resourceId": "00000000-0000-4000-8000-000000000001"
+      },
+      "canonicalIdentity": {
+        "displayName": "proxmox",
+        "hostname": "proxmox",
+        "platformId": "proxmox",
+        "primaryId": "node:proxmox-proxmox",
+        "aliases": [
+          "node:proxmox-proxmox",
+          "00000000-0000-4000-8000-000000000001",
+          "proxmox",
+          "agent-c53fadd01abcf8a9",
+          "ItIsACluster:proxmox",
+          "agent:00000000-0000-4000-8000-000000000001",
+          "proxmox-proxmox"
+        ]
+      },
+      "policy": {
+        "sensitivity": "internal",
+        "routing": {
+          "scope": "cloud-summary"
+        }
+      },
+      "aiSafeSummary": "agent resource; status online; sources agent+proxmox; 59 child resources",
+      "platformScopes": [
+        "agent",
+        "proxmox-pve"
+      ],
+      "sources": [
+        "proxmox",
+        "agent"
+      ],
+      "sourceStatus": {
+        "agent": {
+          "status": "online",
+          "lastSeen": "2026-12-10T08:31:08.735697245Z",
+          "expectedUpdateIntervalSeconds": 15
+        },
+        "proxmox": {
+          "status": "online",
+          "lastSeen": "2026-12-10T16:31:01.743997003+08:00"
+        }
+      },
+      "identity": {
+        "machineId": "00000000-0000-4000-8000-000000000001",
+        "hostnames": [
+          "proxmox",
+          "ItIsACluster:proxmox"
+        ],
+        "ipAddresses": [
+          "192.0.2.3",
+          "fe80::1"
+        ],
+        "macAddresses": []
+      },
+      "metrics": {
+        "cpu": {
+          "value": 20.935089290386465,
+          "percent": 20.935089290386465,
+          "unit": "percent"
+        },
+        "memory": {
+          "value": 0,
+          "used": 76043764480,
+          "total": 135018213376,
+          "percent": 56.32111592843597,
+          "unit": "bytes",
+          "observation": {
+            "state": "current",
+            "source": "agent",
+            "observedAt": "2026-12-10T08:31:08.735697245Z"
+          }
+        },
+        "disk": {
+          "value": 0,
+          "used": 181255876608,
+          "total": 241928577024,
+          "percent": 78.36000816396118,
+          "unit": "bytes"
+        },
+        "netIn": {
+          "value": 24407.019257235534,
+          "unit": "bytes/s"
+        },
+        "netOut": {
+          "value": 38657.09219888011,
+          "unit": "bytes/s"
+        },
+        "diskRead": {
+          "value": 43350288.22911792,
+          "unit": "bytes/s"
+        },
+        "diskWrite": {
+          "value": 4043932.8362725447,
+          "unit": "bytes/s"
+        },
+        "netInObservedAt": "2026-12-10T08:31:08.735697245Z",
+        "netOutObservedAt": "2026-12-10T08:31:08.735697245Z",
+        "diskReadObservedAt": "2026-12-10T08:31:08.735697245Z",
+        "diskWriteObservedAt": "2026-12-10T08:31:08.735697245Z"
+      },
+      "uptime": 773930,
+      "temperature": 66,
+      "childCount": 59,
+      "facetCounts": {
+        "recentChanges": 0
+      },
+      "proxmox": {
+        "sourceId": "proxmox-proxmox",
+        "nodeIdentity": "proxmox-proxmox",
+        "nodeName": "proxmox",
+        "clusterName": "ItIsACluster",
+        "instance": "proxmox",
+        "host": "https://192.0.2.3:8006",
+        "connectionHealth": "healthy",
+        "temperature": 66,
+        "temperatureDetails": {
+          "cpuPackage": 66,
+          "cpuMax": 63,
+          "cpuMin": 63,
+          "cpuMaxRecord": 69,
+          "minRecorded": "2026-12-10T16:28:59.527077907+08:00",
+          "maxRecorded": "2026-12-10T16:25:36.585202226+08:00",
+          "cores": [
+            {
+              "core": 0,
+              "temp": 58
+            },
+            {
+              "core": 1,
+              "temp": 61
+            },
+            {
+              "core": 2,
+              "temp": 60
+            },
+            {
+              "core": 3,
+              "temp": 61
+            },
+            {
+              "core": 4,
+              "temp": 62
+            },
+            {
+              "core": 5,
+              "temp": 58
+            },
+            {
+              "core": 8,
+              "temp": 60
+            },
+            {
+              "core": 9,
+              "temp": 59
+            },
+            {
+              "core": 10,
+              "temp": 59
+            },
+            {
+              "core": 11,
+              "temp": 63
+            },
+            {
+              "core": 12,
+              "temp": 59
+            },
+            {
+              "core": 13,
+              "temp": 60
+            }
+          ],
+          "gpu": null,
+          "nvme": null,
+          "smart": [
+            {
+              "device": "/dev/sda",
+              "serial": "SERIAL/dev/sda",
+              "wwn": "",
+              "model": "SAMSUNG MZ7LN256HCHP-000H1",
+              "type": "sata",
+              "temperature": 37,
+              "lastUpdated": "2026-12-10T08:30:53.775553304Z"
+            },
+            {
+              "device": "/dev/sdb",
+              "serial": "SERIAL/dev/sdb",
+              "wwn": "",
+              "model": "KINGSTON SUV400S37480G",
+              "type": "sata",
+              "temperature": 38,
+              "lastUpdated": "2026-12-10T08:30:53.775553304Z"
+            },
+            {
+              "device": "/dev/sdc",
+              "serial": "SERIAL/dev/sdc",
+              "wwn": "",
+              "model": "CT480BX500SSD1",
+              "type": "sata",
+              "temperature": 38,
+              "lastUpdated": "2026-12-10T08:30:53.775553304Z"
+            },
+            {
+              "device": "/dev/sr0",
+              "model": "CDDVDW SU-208GB",
+              "type": "sata",
+              "temperature": 0,
+              "lastUpdated": "2026-12-10T08:30:53.775553304Z"
+            }
+          ],
+          "available": true,
+          "hasCPU": true,
+          "hasGPU": false,
+          "hasNVMe": false,
+          "hasSMART": true,
+          "lastUpdate": "2026-12-10T08:30:53.775553304Z"
+        },
+        "pveVersion": "pve-manager/9.2.2/b9984c6d90a4bd80",
+        "kernelVersion": "Linux 7.0.2-6-pve #1 SMP PREEMPT_DYNAMIC PMX 7.0.2-6 (2026-05-20T08:55Z)",
+        "uptime": 773930,
+        "lastBackup": "0001-01-01T00:00:00Z",
+        "networkInterfaces": [
+          {
+            "name": "eno1"
+          },
+          {
+            "name": "eno2"
+          },
+          {
+            "name": "eno3"
+          },
+          {
+            "name": "eno4"
+          },
+          {
+            "name": "vmbr0",
+            "addresses": [
+              "192.0.2.3/24"
+            ]
+          }
+        ],
+        "cpuInfo": {
+          "model": "Intel(R) Xeon(R) CPU E5-2658A v3 @ 2.20GHz",
+          "cores": 48,
+          "sockets": 2
+        },
+        "loadAverage": [
+          16.2,
+          14.51,
+          13.72
+        ],
+        "pendingUpdatesStatus": "unavailable",
+        "memoryCache": 54478774272,
+        "memory": {
+          "total": 135018213376,
+          "used": 75953446912,
+          "free": 4585992192,
+          "cache": 54478774272,
+          "usage": 56.25422305099248
+        },
+        "sensorSetupOutdated": false,
+        "pendingUpdates": 0,
+        "pendingUpdatesCheckedAt": null,
+        "pendingUpdatesReason": "permission_denied"
+      },
+      "agent": {
+        "agentId": "00000000-0000-4000-8000-000000000001",
+        "agentVersion": "v6.10.0",
+        "agentUpdate": {
+          "state": "idle",
+          "autoUpdate": true,
+          "lastCheckedAt": "2026-12-10T08:22:24.939014992Z"
+        },
+        "stale": false,
+        "lastReportAt": "2026-12-10T08:31:08.735697245Z",
+        "hostname": "proxmox",
+        "machineId": "00000000-0000-4000-8000-000000000001",
+        "tokenId": "",
+        "tokenName": "agent-proxmox",
+        "tokenHint": "",
+        "tokenLastUsedAt": "2026-12-10T08:31:08.732201897Z",
+        "platform": "linux",
+        "osName": "Proxmox VE",
+        "osVersion": "9.2.2",
+        "kernelVersion": "7.0.2-6-pve",
+        "architecture": "x86_64",
+        "cpuCount": 48,
+        "loadAverage": [
+          16.75,
+          14.65,
+          13.77
+        ],
+        "uptimeSeconds": 773942,
+        "intervalSeconds": 15,
+        "temperature": 66,
+        "networkInterfaces": [
+          {
+            "name": "eno1",
+            "mac": "ec:b1:d7:84:4b:e4",
+            "linkUp": false
+          },
+          {
+            "name": "eno2",
+            "mac": "ec:b1:d7:84:4b:e5",
+            "linkUp": false
+          },
+          {
+            "name": "eno3",
+            "mac": "ec:b1:d7:84:4b:e6",
+            "speedMbps": 1000,
+            "linkUp": true
+          },
+          {
+            "name": "eno4",
+            "mac": "ec:b1:d7:84:4b:e7",
+            "linkUp": false
+          },
+          {
+            "name": "vmbr0",
+            "mac": "ec:b1:d7:84:4b:e6",
+            "addresses": [
+              "192.0.2.3/24",
+              "fe80::1/64"
+            ],
+            "rxBytes": 5427324154,
+            "txBytes": 14533410200
+          }
+        ],
+        "disks": [
+          {
+            "device": "/dev/dm-1",
+            "mountpoint": "/",
+            "filesystem": "ext4",
+            "total": 241928577024,
+            "used": 181255876608,
+            "free": 50055835648,
+            "usage": 78.36000816396118
+          },
+          {
+            "device": "/dev/sdb1",
+            "mountpoint": "/mnt/pve/SSD",
+            "filesystem": "ext4",
+            "total": 471416549376,
+            "used": 349553131520,
+            "free": 97841496064,
+            "usage": 78.13082901948127
+          },
+          {
+            "device": "/dev/sdc1",
+            "mountpoint": "/mnt/pve/SSD2",
+            "filesystem": "ext4",
+            "total": 471416549376,
+            "used": 383858597888,
+            "free": 63536029696,
+            "usage": 85.79866056078849
+          }
+        ],
+        "memory": {
+          "total": 135018213376,
+          "used": 76043764480,
+          "free": 4607512576,
+          "cache": 54366936320,
+          "swapUsed": 8589709312,
+          "swapTotal": 8589930496
+        },
+        "defaultGateways": [
+          {
+            "address": "192.0.2.1",
+            "interface": "vmbr0"
+          }
+        ],
+        "dnsServers": [
+          "192.0.2.250",
+          "8.8.8.8",
+          "1.1.1.1"
+        ],
+        "sensors": {
+          "temperatureCelsius": {
+            "cpu_core_0": 61,
+            "cpu_core_1": 62,
+            "cpu_core_10": 61,
+            "cpu_core_11": 60,
+            "cpu_core_12": 61,
+            "cpu_core_13": 60,
+            "cpu_core_2": 61,
+            "cpu_core_3": 59,
+            "cpu_core_4": 63,
+            "cpu_core_5": 63,
+            "cpu_core_8": 62,
+            "cpu_core_9": 61,
+            "cpu_package": 66
+          },
+          "powerWatts": {
+            "cpu_package": 60.87692,
+            "dram": 8.45631
+          },
+          "additional": {
+            "tg3_temp1": 61
+          },
+          "native": [
+            {
+              "id": "coretemp-isa-0000/temp1",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp1",
+              "label": "Package id 0",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 68,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp2",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp2",
+              "label": "Core 0",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 60,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp3",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp3",
+              "label": "Core 1",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 60,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp4",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp4",
+              "label": "Core 2",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 60,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp5",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp5",
+              "label": "Core 3",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp6",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp6",
+              "label": "Core 4",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 63,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp7",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp7",
+              "label": "Core 5",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 59,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp10",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp10",
+              "label": "Core 8",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp11",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp11",
+              "label": "Core 9",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 62,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp12",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp12",
+              "label": "Core 10",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp13",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp13",
+              "label": "Core 11",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 64,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp14",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp14",
+              "label": "Core 12",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0000/temp15",
+              "chip": "coretemp-isa-0000",
+              "adapter": "ISA adapter",
+              "channel": "temp15",
+              "label": "Core 13",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp1",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp1",
+              "label": "Package id 1",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 66,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp2",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp2",
+              "label": "Core 0",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp3",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp3",
+              "label": "Core 1",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 62,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp4",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp4",
+              "label": "Core 2",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp5",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp5",
+              "label": "Core 3",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 59,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp6",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp6",
+              "label": "Core 4",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 63,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp7",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp7",
+              "label": "Core 5",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 63,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp10",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp10",
+              "label": "Core 8",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 62,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp11",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp11",
+              "label": "Core 9",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp12",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp12",
+              "label": "Core 10",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp13",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp13",
+              "label": "Core 11",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 60,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp14",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp14",
+              "label": "Core 12",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            },
+            {
+              "id": "coretemp-isa-0001/temp15",
+              "chip": "coretemp-isa-0001",
+              "adapter": "ISA adapter",
+              "channel": "temp15",
+              "label": "Core 13",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 60,
+              "status": "ok"
+            },
+            {
+              "id": "tg3-pci-0202/temp1",
+              "chip": "tg3-pci-0202",
+              "adapter": "PCI adapter",
+              "channel": "temp1",
+              "label": "temp1",
+              "kind": "temperature",
+              "unit": "celsius",
+              "value": 61,
+              "status": "ok"
+            }
+          ],
+          "smart": [
+            {
+              "device": "sda",
+              "model": "SAMSUNG MZ7LN256HCHP-000H1",
+              "serial": "SERIALsda",
+              "wwn": "",
+              "type": "sata",
+              "controller": "0000:03:00.0",
+              "target": "0:0:1:0",
+              "sizeBytes": 256060514304,
+              "temperature": 37,
+              "health": "PASSED",
+              "io": {
+                "device": "sda",
+                "readBytes": 204705908736,
+                "writeBytes": 530890453504,
+                "readOps": 3647563,
+                "writeOps": 19371301,
+                "readTimeMs": 7099285,
+                "writeTimeMs": 49893463,
+                "ioTimeMs": 19720049
+              },
+              "collection": {
+                "serial": "SERIALx",
+                "temperature": {
+                  "state": "available",
+                  "source": "smartctl"
+                },
+                "io": {
+                  "state": "available",
+                  "source": "kernel_diskstats"
+                },
+                "controller": {
+                  "state": "available",
+                  "source": "sysfs"
+                },
+                "pool": {
+                  "state": "available",
+                  "source": "zpool"
+                }
+              },
+              "attributes": {
+                "powerOnHours": 54951,
+                "powerCycles": 1062,
+                "reallocatedSectors": 1,
+                "offlineUncorrectable": 0,
+                "udmaCrcErrors": 36
+              }
+            },
+            {
+              "device": "sdb",
+              "model": "KINGSTON SUV400S37480G",
+              "serial": "SERIALsdb",
+              "wwn": "",
+              "type": "sata",
+              "controller": "0000:03:00.0",
+              "target": "0:0:2:0",
+              "sizeBytes": 480103981056,
+              "temperature": 38,
+              "health": "PASSED",
+              "io": {
+                "device": "sdb",
+                "readBytes": 23036883302400,
+                "writeBytes": 1115686252544,
+                "readOps": 413035735,
+                "writeOps": 64081033,
+                "readTimeMs": 397791457,
+                "writeTimeMs": 55830593,
+                "ioTimeMs": 128830285
+              },
+              "collection": {
+                "serial": "SERIALx",
+                "temperature": {
+                  "state": "available",
+                  "source": "smartctl"
+                },
+                "io": {
+                  "state": "available",
+                  "source": "kernel_diskstats"
+                },
+                "controller": {
+                  "state": "available",
+                  "source": "sysfs"
+                },
+                "pool": {
+                  "state": "available",
+                  "source": "zpool"
+                }
+              },
+              "attributes": {
+                "powerOnHours": 38985,
+                "powerCycles": 4261,
+                "reallocatedSectors": 0,
+                "pendingSectors": 0,
+                "udmaCrcErrors": 0
+              }
+            },
+            {
+              "device": "sdc",
+              "model": "CT480BX500SSD1",
+              "serial": "SERIALsdc",
+              "wwn": "",
+              "type": "sata",
+              "controller": "0000:03:00.0",
+              "target": "0:0:3:0",
+              "sizeBytes": 480103981056,
+              "temperature": 37,
+              "health": "PASSED",
+              "io": {
+                "device": "sdc",
+                "readBytes": 381199061504,
+                "writeBytes": 399357891584,
+                "readOps": 1818099,
+                "writeOps": 25298534,
+                "readTimeMs": 66467234,
+                "writeTimeMs": 428304702,
+                "ioTimeMs": 151498932
+              },
+              "collection": {
+                "serial": "SERIALx",
+                "temperature": {
+                  "state": "available",
+                  "source": "smartctl"
+                },
+                "io": {
+                  "state": "available",
+                  "source": "kernel_diskstats"
+                },
+                "controller": {
+                  "state": "available",
+                  "source": "sysfs"
+                },
+                "pool": {
+                  "state": "available",
+                  "source": "zpool"
+                }
+              },
+              "attributes": {
+                "powerOnHours": 24620,
+                "powerCycles": 215,
+                "reallocatedSectors": 0,
+                "pendingSectors": 0,
+                "offlineUncorrectable": 0,
+                "udmaCrcErrors": 0
+              }
+            },
+            {
+              "device": "sr0",
+              "model": "CDDVDW SU-208GB",
+              "type": "sata",
+              "controller": "0000:00:1f.2",
+              "target": "6:0:0:0",
+              "sizeBytes": 1073741312,
+              "temperature": 0,
+              "health": "UNKNOWN",
+              "collection": {
+                "serial": "SERIALx",
+                "temperature": {
+                  "state": "unavailable",
+                  "source": "smartctl",
+                  "reason": "SMART probe returned no usable temperature data"
+                },
+                "io": {
+                  "state": "missing",
+                  "source": "kernel_diskstats",
+                  "reason": "disk was present but its I/O counters were not reported"
+                },
+                "controller": {
+                  "state": "available",
+                  "source": "sysfs"
+                },
+                "pool": {
+                  "state": "available",
+                  "source": "zpool"
+                }
+              }
+            }
+          ]
+        },
+        "diskIo": [
+          {
+            "device": "sda",
+            "readBytes": 204705908736,
+            "writeBytes": 530890453504,
+            "readOps": 3647563,
+            "writeOps": 19371301,
+            "ioTimeMs": 19720049
+          },
+          {
+            "device": "sdb",
+            "readBytes": 23036883302400,
+            "writeBytes": 1115686252544,
+            "readOps": 413035735,
+            "writeOps": 64081033,
+            "ioTimeMs": 128830285
+          },
+          {
+            "device": "sdc",
+            "readBytes": 381199061504,
+            "writeBytes": 399357891584,
+            "readOps": 1818099,
+            "writeOps": 25298534,
+            "ioTimeMs": 151498932
+          }
+        ],
+        "ceph": {
+          "fsid": "00000000-0000-4000-8000-000000000002",
+          "health": {
+            "status": "HEALTH_WARN",
+            "checks": {
+              "MON_DISK_LOW": {
+                "severity": "HEALTH_WARN",
+                "message": "mon proxmox is low on available space"
+              },
+              "PG_AVAILABILITY": {
+                "severity": "HEALTH_WARN",
+                "message": "Reduced data availability: 1 pg inactive, 1 pg stale"
+              },
+              "PG_DEGRADED": {
+                "severity": "HEALTH_WARN",
+                "message": "Degraded data redundancy: 1 pg undersized"
+              },
+              "TOO_FEW_OSDS": {
+                "severity": "HEALTH_WARN",
+                "message": "OSD count 0 < osd_pool_default_size 3"
+              }
+            }
+          },
+          "monMap": {
+            "epoch": 5,
+            "numMons": 1
+          },
+          "mgrMap": {
+            "available": false,
+            "numMgrs": 0,
+            "standbys": 0
+          },
+          "osdMap": {
+            "epoch": 720,
+            "numOsds": 0,
+            "numUp": 0,
+            "numIn": 0
+          },
+          "pgMap": {
+            "numPgs": 1,
+            "bytesTotal": 0,
+            "bytesUsed": 0,
+            "bytesAvailable": 0,
+            "dataBytes": 4522528,
+            "usagePercent": 0,
+            "misplacedRatio": 1
+          },
+          "pools": [
+            {
+              "id": 1,
+              "name": ".mgr",
+              "bytesUsed": 0,
+              "bytesAvailable": 0,
+              "objects": 3,
+              "percentUsed": 0
+            }
+          ],
+          "services": [
+            {
+              "type": "mon",
+              "running": 1,
+              "total": 1
+            },
+            {
+              "type": "mgr",
+              "running": 0,
+              "total": 0
+            },
+            {
+              "type": "osd",
+              "running": 0,
+              "total": 0
+            }
+          ],
+          "collectedAt": "2026-12-10T08:31:06Z",
+          "healthStatus": "HEALTH_WARN",
+          "numOsds": 0,
+          "numOsdsUp": 0,
+          "numOsdsIn": 0,
+          "numPGs": 1,
+          "usagePercent": 0
+        },
+        "packageUpdates": {
+          "supported": true,
+          "manager": "apt",
+          "inventoryHash": "sha256:421c77749f08edda3683c9378518f6e5385657618c284002d87d5ae31434d23d",
+          "pendingCount": 273,
+          "packages": [
+            {
+              "name": "libc6-dev",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "libc-dev-bin",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "linux-libc-dev",
+              "installedVersion": "6.12.88-1",
+              "availableVersion": "6.12.121-1"
+            },
+            {
+              "name": "libc6",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "base-files",
+              "installedVersion": "13.8+deb13u5",
+              "availableVersion": "13.8+deb13u8"
+            },
+            {
+              "name": "bash",
+              "installedVersion": "5.2.37-2+b9",
+              "availableVersion": "5.2.37-2+b10"
+            },
+            {
+              "name": "bsdutils",
+              "installedVersion": "1:2.41-5",
+              "availableVersion": "1:2.41.5-0+deb13u1"
+            },
+            {
+              "name": "gzip",
+              "installedVersion": "1.13-1",
+              "availableVersion": "1.13-1+deb13u1"
+            },
+            {
+              "name": "libperl5.40",
+              "installedVersion": "5.40.1-6",
+              "availableVersion": "5.40.1-6+deb13u1"
+            },
+            {
+              "name": "perl",
+              "installedVersion": "5.40.1-6",
+              "availableVersion": "5.40.1-6+deb13u1"
+            },
+            {
+              "name": "perl-base",
+              "installedVersion": "5.40.1-6",
+              "availableVersion": "5.40.1-6+deb13u1"
+            },
+            {
+              "name": "perl-modules-5.40",
+              "installedVersion": "5.40.1-6",
+              "availableVersion": "5.40.1-6+deb13u1"
+            },
+            {
+              "name": "zlib1g-dev",
+              "installedVersion": "1:1.3.dfsg+really1.3.1-1+b1",
+              "availableVersion": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            },
+            {
+              "name": "zlib1g",
+              "installedVersion": "1:1.3.dfsg+really1.3.1-1+b1",
+              "availableVersion": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            },
+            {
+              "name": "bsdextrautils",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libaudit-common",
+              "installedVersion": "1:4.0.2-2",
+              "availableVersion": "1:4.0.2-2+deb13u1"
+            },
+            {
+              "name": "libaudit1",
+              "installedVersion": "1:4.0.2-2+b2",
+              "availableVersion": "1:4.0.2-2+deb13u1"
+            },
+            {
+              "name": "util-linux-extra",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "eject",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "fdisk",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "liblastlog2-2",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libblkid1",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libmount1",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libsmartcols1",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libuuid1",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "util-linux",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "mount",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "uuid-runtime",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "libfdisk1",
+              "installedVersion": "2.41-5",
+              "availableVersion": "2.41.5-0+deb13u1"
+            },
+            {
+              "name": "sqlite3",
+              "installedVersion": "3.46.1-7+deb13u1",
+              "availableVersion": "3.46.1-7+deb13u2"
+            },
+            {
+              "name": "libsqlite3-0",
+              "installedVersion": "3.46.1-7+deb13u1",
+              "availableVersion": "3.46.1-7+deb13u2"
+            },
+            {
+              "name": "liblzma5",
+              "installedVersion": "5.8.1-1",
+              "availableVersion": "5.8.1-1+deb13u2"
+            },
+            {
+              "name": "openssl-provider-legacy",
+              "installedVersion": "3.5.6-1~deb13u1",
+              "availableVersion": "3.5.10-1~deb13u1"
+            },
+            {
+              "name": "libzstd1",
+              "installedVersion": "1.5.7+dfsg-1",
+              "availableVersion": "1.5.7+dfsg-1+deb13u1"
+            },
+            {
+              "name": "libssl3t64",
+              "installedVersion": "3.5.6-1~deb13u1",
+              "availableVersion": "3.5.10-1~deb13u1"
+            },
+            {
+              "name": "libapt-pkg7.0",
+              "installedVersion": "3.0.3",
+              "availableVersion": "3.0.4"
+            },
+            {
+              "name": "apt",
+              "installedVersion": "3.0.3",
+              "availableVersion": "3.0.4"
+            },
+            {
+              "name": "apt-utils",
+              "installedVersion": "3.0.3",
+              "availableVersion": "3.0.4"
+            },
+            {
+              "name": "libc-bin",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "login",
+              "installedVersion": "1:4.16.0-2+really2.41-5",
+              "availableVersion": "1:4.16.0-2+really2.41.5-0+deb13u1"
+            },
+            {
+              "name": "logsave",
+              "installedVersion": "1.47.2-3+b11",
+              "availableVersion": "1.47.2-3+b12"
+            },
+            {
+              "name": "libext2fs2t64",
+              "installedVersion": "1.47.2-3+b11",
+              "availableVersion": "1.47.2-3+b12"
+            },
+            {
+              "name": "e2fsprogs",
+              "installedVersion": "1.47.2-3+b11",
+              "availableVersion": "1.47.2-3+b12"
+            },
+            {
+              "name": "dbus-session-bus-common",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "dbus-user-session",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "dbus-daemon",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "dbus-bin",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "dbus-system-bus-common",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "dbus",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "libdbus-1-3",
+              "installedVersion": "1.16.2-2",
+              "availableVersion": "1.16.6-0+deb13u1"
+            },
+            {
+              "name": "libexpat1-dev",
+              "installedVersion": "2.7.1-2",
+              "availableVersion": "2.9.0-1~deb13u1"
+            },
+            {
+              "name": "libexpat1",
+              "installedVersion": "2.7.1-2",
+              "availableVersion": "2.9.0-1~deb13u1"
+            },
+            {
+              "name": "libcap2",
+              "installedVersion": "1:2.75-10+deb13u1+b1",
+              "availableVersion": "1:2.75-10+deb13u1+b3"
+            },
+            {
+              "name": "libcares2",
+              "installedVersion": "1.34.5-1+deb13u1",
+              "availableVersion": "1.34.9-1~deb13u1"
+            },
+            {
+              "name": "libpcre2-8-0",
+              "installedVersion": "10.46-1~deb13u1",
+              "availableVersion": "10.46-1~deb13u3"
+            },
+            {
+              "name": "libpcre2-posix3",
+              "installedVersion": "10.46-1~deb13u1",
+              "availableVersion": "10.46-1~deb13u3"
+            },
+            {
+              "name": "frr",
+              "installedVersion": "10.6.1-1+pve2",
+              "availableVersion": "10.6.1-1+pve3"
+            },
+            {
+              "name": "nut-server",
+              "installedVersion": "2.8.1-5",
+              "availableVersion": "2.8.1-5+deb13u1"
+            },
+            {
+              "name": "libnutscan2",
+              "installedVersion": "2.8.1-5",
+              "availableVersion": "2.8.1-5+deb13u1"
+            },
+            {
+              "name": "libnss3",
+              "installedVersion": "2:3.110-1+deb13u2",
+              "availableVersion": "2:3.110-1+deb13u5"
+            },
+            {
+              "name": "libupsclient6t64",
+              "installedVersion": "2.8.1-5",
+              "availableVersion": "2.8.1-5+deb13u1"
+            },
+            {
+              "name": "nut-client",
+              "installedVersion": "2.8.1-5",
+              "availableVersion": "2.8.1-5+deb13u1"
+            },
+            {
+              "name": "postfix",
+              "installedVersion": "3.10.5-1~deb13u1",
+              "availableVersion": "3.10.13-0+deb13u1"
+            },
+            {
+              "name": "python3.13-dev",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "libpython3.13-dev",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "libpython3.13",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "python3.13-venv",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "python3.13",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "libpython3.13-stdlib",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "python3.13-minimal",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "libpython3.13-minimal",
+              "installedVersion": "3.13.5-2+deb13u2",
+              "availableVersion": "3.13.5-2+deb13u5"
+            },
+            {
+              "name": "tzdata",
+              "installedVersion": "2026b-0+deb13u1",
+              "availableVersion": "2026f-0+deb13u1"
+            },
+            {
+              "name": "rsync",
+              "installedVersion": "3.4.1+ds1-5+deb13u3",
+              "availableVersion": "3.5.0+ds1-0+deb13u2"
+            },
+            {
+              "name": "openssl",
+              "installedVersion": "3.5.6-1~deb13u1",
+              "availableVersion": "3.5.10-1~deb13u1"
+            },
+            {
+              "name": "shim-signed-common",
+              "installedVersion": "1.48+pmx1+16.1-1+pmx1",
+              "availableVersion": "1.51+pmx1+16.1-2+pmx1"
+            },
+            {
+              "name": "shim-unsigned",
+              "installedVersion": "16.1-1+pmx1",
+              "availableVersion": "16.1-2+pmx1"
+            },
+            {
+              "name": "shim-helpers-amd64-signed",
+              "installedVersion": "1+16.1+1+pmx1",
+              "availableVersion": "1+16.1+2+pmx1"
+            },
+            {
+              "name": "grub2-common",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "grub-pc",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "grub-pc-bin",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "libefivar1t64",
+              "installedVersion": "38-3.1+b1",
+              "availableVersion": "38-3.1+deb13u1"
+            },
+            {
+              "name": "libefiboot1t64",
+              "installedVersion": "38-3.1+b1",
+              "availableVersion": "38-3.1+deb13u1"
+            },
+            {
+              "name": "libbrotli1",
+              "installedVersion": "1.1.0-2+b7",
+              "availableVersion": "1.1.0-2+deb13u1"
+            },
+            {
+              "name": "libpng16-16t64",
+              "installedVersion": "1.6.48-1+deb13u5",
+              "availableVersion": "1.6.48-1+deb13u6"
+            },
+            {
+              "name": "libfreetype6",
+              "installedVersion": "2.13.3+dfsg-1+deb13u1",
+              "availableVersion": "2.13.3+dfsg-1+deb13u2"
+            },
+            {
+              "name": "grub-efi-amd64-unsigned",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "grub-efi-amd64-bin",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "grub-common",
+              "installedVersion": "2.12-9+pmx2",
+              "availableVersion": "2.12-9+pmx4"
+            },
+            {
+              "name": "shim-signed",
+              "installedVersion": "1.48+pmx1+16.1-1+pmx1",
+              "availableVersion": "1.51+pmx1+16.1-2+pmx1"
+            },
+            {
+              "name": "sudo",
+              "installedVersion": "1.9.16p2-3+deb13u2",
+              "availableVersion": "1.9.16p2-3+deb13u5"
+            },
+            {
+              "name": "login.defs",
+              "installedVersion": "1:4.17.4-2",
+              "availableVersion": "1:4.17.4-2+deb13u1"
+            },
+            {
+              "name": "passwd",
+              "installedVersion": "1:4.17.4-2",
+              "availableVersion": "1:4.17.4-2+deb13u1"
+            },
+            {
+              "name": "vim-tiny",
+              "installedVersion": "2:9.1.1230-2",
+              "availableVersion": "2:9.1.1230-2+deb13u2"
+            },
+            {
+              "name": "vim-common",
+              "installedVersion": "2:9.1.1230-2",
+              "availableVersion": "2:9.1.1230-2+deb13u2"
+            },
+            {
+              "name": "libcom-err2",
+              "installedVersion": "1.47.2-3+b11",
+              "availableVersion": "1.47.2-3+b12"
+            },
+            {
+              "name": "libk5crypto3",
+              "installedVersion": "1.21.3-5+deb13u1",
+              "availableVersion": "1.21.3-5+deb13u2"
+            },
+            {
+              "name": "libgssapi-krb5-2",
+              "installedVersion": "1.21.3-5+deb13u1",
+              "availableVersion": "1.21.3-5+deb13u2"
+            },
+            {
+              "name": "libkrb5support0",
+              "installedVersion": "1.21.3-5+deb13u1",
+              "availableVersion": "1.21.3-5+deb13u2"
+            },
+            {
+              "name": "libkrb5-3",
+              "installedVersion": "1.21.3-5+deb13u1",
+              "availableVersion": "1.21.3-5+deb13u2"
+            },
+            {
+              "name": "libnghttp2-14",
+              "installedVersion": "1.64.0-1.1+deb13u1",
+              "availableVersion": "1.64.0-1.1+deb13u2"
+            },
+            {
+              "name": "libxml2",
+              "installedVersion": "2.12.7+dfsg+really2.9.14-2.1+deb13u2",
+              "availableVersion": "2.12.7+dfsg+really2.9.14-2.1+deb13u3"
+            },
+            {
+              "name": "bind9-dnsutils",
+              "installedVersion": "1:9.20.23-1~deb13u1",
+              "availableVersion": "1:9.20.30-1~deb13u1"
+            },
+            {
+              "name": "bind9-host",
+              "installedVersion": "1:9.20.23-1~deb13u1",
+              "availableVersion": "1:9.20.30-1~deb13u1"
+            },
+            {
+              "name": "bind9-libs",
+              "installedVersion": "1:9.20.23-1~deb13u1",
+              "availableVersion": "1:9.20.30-1~deb13u1"
+            },
+            {
+              "name": "ca-certificates",
+              "installedVersion": "20250419",
+              "availableVersion": "20250419+deb13u1"
+            },
+            {
+              "name": "krb5-locales",
+              "installedVersion": "1.21.3-5+deb13u1",
+              "availableVersion": "1.21.3-5+deb13u2"
+            },
+            {
+              "name": "libc-l10n",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "locales",
+              "installedVersion": "2.41-12+deb13u3",
+              "availableVersion": "2.41-12+deb13u6"
+            },
+            {
+              "name": "xz-utils",
+              "installedVersion": "5.8.1-1",
+              "availableVersion": "5.8.1-1+deb13u2"
+            },
+            {
+              "name": "busybox",
+              "installedVersion": "1:1.37.0-6+b8",
+              "availableVersion": "1:1.37.0-6+b9"
+            },
+            {
+              "name": "parted",
+              "installedVersion": "3.6-5",
+              "availableVersion": "3.6-5+deb13u1"
+            },
+            {
+              "name": "libparted2t64",
+              "installedVersion": "3.6-5",
+              "availableVersion": "3.6-5+deb13u1"
+            },
+            {
+              "name": "xfsprogs",
+              "installedVersion": "6.13.0-2+b1",
+              "availableVersion": "6.13.0-2+deb13u1"
+            },
+            {
+              "name": "ceph-volume",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-osd",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-mon",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-mds",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-base",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-common",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-mgr",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-mgr-modules-core",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-cephfs",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "libcephfs2",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "curl",
+              "installedVersion": "8.14.1-2+deb13u3",
+              "availableVersion": "8.14.1-2+deb13u7"
+            },
+            {
+              "name": "libssh2-1t64",
+              "installedVersion": "1.11.1-1",
+              "availableVersion": "1.11.1-1+deb13u2"
+            },
+            {
+              "name": "libcurl4t64",
+              "installedVersion": "8.14.1-2+deb13u3",
+              "availableVersion": "8.14.1-2+deb13u7"
+            },
+            {
+              "name": "librabbitmq4",
+              "installedVersion": "0.15.0-1",
+              "availableVersion": "0.15.0-1+deb13u2"
+            },
+            {
+              "name": "librgw2",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-rgw",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-rados",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-ceph-argparse",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-openssl",
+              "installedVersion": "25.0.0-1",
+              "availableVersion": "25.0.0-1+deb13u1"
+            },
+            {
+              "name": "libsqlite3-mod-ceph",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "librbd1",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "libradosstriper1",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "librados2",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-rbd",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "python3-ceph-common",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "ceph-fuse",
+              "installedVersion": "19.2.3-pve4",
+              "availableVersion": "19.2.7-pve1"
+            },
+            {
+              "name": "chrony",
+              "installedVersion": "4.6.1-3+deb13u1",
+              "availableVersion": "4.8-4~bpo13+2"
+            },
+            {
+              "name": "libtalloc2",
+              "installedVersion": "2:2.4.3+samba4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:2.4.3+samba4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "libtevent0t64",
+              "installedVersion": "2:0.16.2+samba4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:0.16.2+samba4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "libsmbclient0",
+              "installedVersion": "2:4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "samba-common",
+              "installedVersion": "2:4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "smbclient",
+              "installedVersion": "2:4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "libtdb1",
+              "installedVersion": "2:1.4.13+samba4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:1.4.13+samba4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "samba-libs",
+              "installedVersion": "2:4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "libldb2",
+              "installedVersion": "2:2.11.0+samba4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:2.11.0+samba4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "libwbclient0",
+              "installedVersion": "2:4.22.8+dfsg-0+deb13u1",
+              "availableVersion": "2:4.22.11+dfsg-0+deb13u1"
+            },
+            {
+              "name": "cifs-utils",
+              "installedVersion": "2:7.4-1",
+              "availableVersion": "2:7.4-1+deb13u2"
+            },
+            {
+              "name": "libcorosync-common4",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "libcfg7",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "libcmap4",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "libcpg4",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "libknet1t64",
+              "installedVersion": "1.31-pve1",
+              "availableVersion": "1.36-pve1"
+            },
+            {
+              "name": "libnozzle1t64",
+              "installedVersion": "1.31-pve1",
+              "availableVersion": "1.36-pve1"
+            },
+            {
+              "name": "libquorum5",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "libvotequorum8",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "corosync",
+              "installedVersion": "3.1.10-pve2",
+              "availableVersion": "3.2.0-pve1"
+            },
+            {
+              "name": "gpgsm",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gpg-wks-client",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "dirmngr",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gpg-wks-server",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gnupg-utils",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gpg-agent",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gpg",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "gpgconf",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "frr-pythontools",
+              "installedVersion": "10.6.1-1+pve2",
+              "availableVersion": "10.6.1-1+pve3"
+            },
+            {
+              "name": "ghostscript",
+              "installedVersion": "10.05.1~dfsg-1+deb13u1",
+              "availableVersion": "10.05.1~dfsg-1+deb13u3"
+            },
+            {
+              "name": "libgs10",
+              "installedVersion": "10.05.1~dfsg-1+deb13u1",
+              "availableVersion": "10.05.1~dfsg-1+deb13u3"
+            },
+            {
+              "name": "libgs10-common",
+              "installedVersion": "10.05.1~dfsg-1+deb13u1",
+              "availableVersion": "10.05.1~dfsg-1+deb13u3"
+            },
+            {
+              "name": "libgs-common",
+              "installedVersion": "10.05.1~dfsg-1+deb13u1",
+              "availableVersion": "10.05.1~dfsg-1+deb13u3"
+            },
+            {
+              "name": "gir1.2-glib-2.0",
+              "installedVersion": "2.84.4-3~deb13u3",
+              "availableVersion": "2.84.4-3~deb13u5"
+            },
+            {
+              "name": "libglib2.0-0t64",
+              "installedVersion": "2.84.4-3~deb13u3",
+              "availableVersion": "2.84.4-3~deb13u5"
+            },
+            {
+              "name": "gpgv",
+              "installedVersion": "2.4.7-21+deb13u1+b3",
+              "availableVersion": "2.4.7-21+deb13u1+b5"
+            },
+            {
+              "name": "ifupdown2",
+              "installedVersion": "3.3.0-1+pmx12",
+              "availableVersion": "3.3.0-1+pmx14"
+            },
+            {
+              "name": "jq",
+              "installedVersion": "1.7.1-6+deb13u2",
+              "availableVersion": "1.7.1-6+deb13u4"
+            },
+            {
+              "name": "libjq1",
+              "installedVersion": "1.7.1-6+deb13u2",
+              "availableVersion": "1.7.1-6+deb13u4"
+            },
+            {
+              "name": "libatopology2t64",
+              "installedVersion": "1.2.14-1",
+              "availableVersion": "1.2.14-1+deb13u1"
+            },
+            {
+              "name": "libasound2t64",
+              "installedVersion": "1.2.14-1",
+              "availableVersion": "1.2.14-1+deb13u1"
+            },
+            {
+              "name": "libasound2-data",
+              "installedVersion": "1.2.14-1",
+              "availableVersion": "1.2.14-1+deb13u1"
+            },
+            {
+              "name": "libbytes-random-secure-perl",
+              "installedVersion": "0.29-3",
+              "availableVersion": "0.29-4~deb13u1"
+            },
+            {
+              "name": "libcap2-bin",
+              "installedVersion": "1:2.75-10+deb13u1+b1",
+              "availableVersion": "1:2.75-10+deb13u1+b3"
+            },
+            {
+              "name": "libcurl3t64-gnutls",
+              "installedVersion": "8.14.1-2+deb13u3",
+              "availableVersion": "8.14.1-2+deb13u7"
+            },
+            {
+              "name": "libevent-2.1-7t64",
+              "installedVersion": "2.1.12-stable-10+b1",
+              "availableVersion": "2.1.13-stable-1~deb13u1"
+            },
+            {
+              "name": "libevent-core-2.1-7t64",
+              "installedVersion": "2.1.12-stable-10+b1",
+              "availableVersion": "2.1.13-stable-1~deb13u1"
+            },
+            {
+              "name": "libgbm1",
+              "installedVersion": "25.0.7-2",
+              "availableVersion": "25.0.7-2+deb13u1"
+            },
+            {
+              "name": "mesa-libgallium",
+              "installedVersion": "25.0.7-2",
+              "availableVersion": "25.0.7-2+deb13u1"
+            },
+            {
+              "name": "libglib2.0-data",
+              "installedVersion": "2.84.4-3~deb13u3",
+              "availableVersion": "2.84.4-3~deb13u5"
+            },
+            {
+              "name": "libgpgme11t64",
+              "installedVersion": "1.24.2-3",
+              "availableVersion": "1.24.2-3+deb13u1"
+            },
+            {
+              "name": "libgraphite2-3",
+              "installedVersion": "1.3.14-2+b1",
+              "availableVersion": "1.3.14-2+deb13u1"
+            },
+            {
+              "name": "libgstreamer-plugins-base1.0-0",
+              "installedVersion": "1.26.2-1+deb13u1",
+              "availableVersion": "1.26.2-1+deb13u2"
+            },
+            {
+              "name": "libhtml-parser-perl",
+              "installedVersion": "3.83-1+b2",
+              "availableVersion": "3.83-2~deb13u1"
+            },
+            {
+              "name": "libhttp-daemon-perl",
+              "installedVersion": "6.16-1",
+              "availableVersion": "6.16-1+deb13u1"
+            },
+            {
+              "name": "libisns0t64",
+              "installedVersion": "0.101-1+b1",
+              "availableVersion": "0.101-1+deb13u1"
+            },
+            {
+              "name": "libjs-extjs",
+              "installedVersion": "7.0.0-5",
+              "availableVersion": "7.0.0-9"
+            },
+            {
+              "name": "libmbedcrypto16",
+              "installedVersion": "3.6.5-0.1~deb13u1",
+              "availableVersion": "3.6.6-0.1~deb13u1"
+            },
+            {
+              "name": "libnet-dns-perl",
+              "installedVersion": "1.50-1",
+              "availableVersion": "1.57-0+deb13u1"
+            },
+            {
+              "name": "libnfs14",
+              "installedVersion": "5.0.2-1+b2",
+              "availableVersion": "5.0.2-1+deb13u1"
+            }
+          ],
+          "checkedAt": "2026-12-10T08:22:24.79274915Z",
+          "observedAt": "2026-12-10T08:31:08.735697245Z"
+        },
+        "storageCleanup": {
+          "supported": true,
+          "provider": "apt-package-cache",
+          "fingerprint": "sha256:3da2b3cc23127ed1767dabda439b982cd7d48b9ad2a108c2e77a824fdb894b57",
+          "reclaimableBytes": 3283033212,
+          "checkedAt": "2026-12-10T08:22:28.504717172Z",
+          "observedAt": "2026-12-10T08:31:08.735697245Z"
+        },
+        "netInRate": 24407.019257235534,
+        "netOutRate": 38657.09219888011,
+        "diskReadRate": 43350288.22911792,
+        "diskWriteRate": 4043932.8362725447
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 100,
+    "total": 1,
+    "totalPages": 1
+  },
+  "aggregations": {
+    "total": 65,
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "byStatus": {
+      "offline": 16,
+      "online": 47,
+      "warning": 2
+    },
+    "bySource": {
+      "agent": 4,
+      "proxmox": 65
+    },
+    "policyPosture": {
+      "totalResources": 65,
+      "sensitivityCounts": {
+        "internal": 54,
+        "sensitive": 11
+      },
+      "routingCounts": {
+        "cloud-summary": 54,
+        "local-first": 11
+      },
+      "redactionCounts": {
+        "alias": 11,
+        "hostname": 11,
+        "path": 4,
+        "platform-id": 11
+      }
+    },
+    "platformAdmission": {
+      "proxmox": true,
+      "docker": false,
+      "kubernetes": false,
+      "truenas": false,
+      "vmware": false,
+      "standalone": false,
+      "availability": false
+    }
+  },
+  "facets": {
+    "byType": {
+      "agent": 1,
+      "ceph": 1,
+      "physical_disk": 3,
+      "storage": 7,
+      "system-container": 38,
+      "vm": 15
+    },
+    "incidentCount": 1
+  }
+}
