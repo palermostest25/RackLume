@@ -1,0 +1,18 @@
+# Vite build output is embedded into the binary; only the .gitkeep is committed.
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+web/node_modules/
+/racklume
+/dist/
+
+# Never commit runtime data or secrets
+data/
+secrets/
+deploy/secrets/
+deploy/data/
+.env
+*.token
+*.pw
+setup-code.txt
+secret.key
+secrets.json

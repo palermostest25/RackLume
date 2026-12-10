@@ -1,0 +1,7 @@
+# Upstreams RackLume is built and tested against. Bump only after the Pulse
+# contract tests (internal/sources/pulse) and spikes/pulse-readonly/check.sh pass.
+pulse.repo=https://github.com/rcourtman/Pulse
+pulse.tag=v6.10.0
+pulse.commit=88b08b86d56febbcd25aace4e0c697d569eed37b
+pulse.image=rcourtman/pulse:6.10.0
+pulse.license=MIT
