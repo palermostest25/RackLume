@@ -1,0 +1,57 @@
+# RackLume + Pulse — docker compose
+#
+#   1. cp .env.example .env            (adjust ports/timezone if you like)
+#   2. docker compose up -d
+#   3. Open Pulse  http://<host>:7655  → finish its first-run setup, then
+#      Settings → Security → API tokens → create a token with scope "monitoring:read".
+#      Save it:   install -m 0444 /dev/stdin secrets/pulse-token   (paste, Ctrl-D)
+#      and run:   docker compose up -d racklume
+#   4. Open RackLume http://<host>:8080 → create the admin
+#      (setup code: docker compose logs racklume | grep -i "setup code")
+#
+# See README.md for agents, TVs and integrations.
+name: racklume
+
+services:
+  pulse:
+    # Unmodified upstream Pulse, pinned to the release RackLume is tested with.
+    image: rcourtman/pulse:${PULSE_VERSION:-6.10.0}
+    container_name: racklume-pulse
+    restart: unless-stopped
+    ports:
+      - "${PULSE_PORT:-7655}:7655"   # agents report here; also the Pulse UI
+    volumes:
+      - pulse-data:/data
+    environment:
+      TZ: ${TZ:-UTC}
+      PULSE_DEPLOYMENT_METHOD: docker_compose
+
+  racklume:
+    image: ${RACKLUME_IMAGE:-ghcr.io/palermostest25/racklume:latest}
+    build:
+      context: ..
+    container_name: racklume
+    restart: unless-stopped
+    depends_on: [pulse]
+    ports:
+      - "${RACKLUME_PORT:-8080}:8080"
+    volumes:
+      - racklume-data:/data
+      # Read-only Pulse token (monitoring:read). Empty file = Pulse not connected yet.
+      - ./secrets/pulse-token:/run/secrets/pulse-token:ro
+    environment:
+      TZ: ${TZ:-UTC}
+      RACKLUME_PULSE_URL: http://pulse:7655
+      RACKLUME_PULSE_TOKEN_FILE: /run/secrets/pulse-token
+      # Browser-reachable Pulse address for "Open in Pulse" links (optional).
+      RACKLUME_PULSE_PUBLIC_URL: ${RACKLUME_PULSE_PUBLIC_URL:-}
+      # Set to true only when RackLume is behind your own reverse proxy.
+      RACKLUME_TRUST_PROXY: ${RACKLUME_TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  pulse-data:
+  racklume-data:

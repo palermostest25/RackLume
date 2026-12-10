@@ -1,0 +1,13 @@
+.git
+.github
+**/node_modules
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+spikes
+docs
+deploy
+*.md
+!README.md
+data
+secrets
+.env
