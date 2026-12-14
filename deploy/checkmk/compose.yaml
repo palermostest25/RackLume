@@ -1,0 +1,22 @@
+# Optional companion: Checkmk Community, for deep host checks and alerting.
+# RackLume does not need it. Separate stack so it can be started, upgraded
+# or removed independently.  See docs/checkmk.md.
+name: checkmk
+services:
+  checkmk:
+    image: checkmk/check-mk-community:${CHECKMK_VERSION:-2.5.0p24}
+    container_name: checkmk
+    restart: unless-stopped
+    ports:
+      - "${CHECKMK_WEB_PORT:-7657}:5000"    # web UI: http://<host>:7657/cmk/
+      - "${CHECKMK_AGENT_PORT:-7658}:8000"  # agent receiver (TLS registration)
+    environment:
+      CMK_SITE_ID: cmk
+      TZ: ${TZ:-UTC}
+    volumes:
+      - sites:/omd/sites
+    tmpfs:
+      - /opt/omd/sites/cmk/tmp:uid=1000,gid=1000
+
+volumes:
+  sites:

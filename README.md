@@ -172,6 +172,8 @@ The TV switches to the board within seconds and stays paired for 400 days. Remot
 
 See [docs/operations.md](docs/operations.md) for details and troubleshooting, and [docs/security.md](docs/security.md) for the threat model.
 
+**Checkmk (optional):** RackLume doesn't need it, but Checkmk Community runs well alongside it for deep host checks and alerting. See [docs/checkmk.md](docs/checkmk.md) and `deploy/checkmk/compose.yaml`.
+
 ## Configuration reference
 
 | Variable | Default | Purpose |
