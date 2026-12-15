@@ -41,7 +41,7 @@ Pulse is pinned on purpose (`UPSTREAM.lock`). RackLume's Pulse contract tests ru
 | Duplicate tiles for one server | Use *Devices → Possible duplicates*, or *Configure → Merge*. |
 | A temperature reads 0 °C or nonsense | RackLume already discards impossible values. Hide the sensor or pick another primary under *Devices → Configure*. |
 | TV shows the pairing code again | The display was unpaired or its cookie was cleared. Pair it again. |
-| Forgot admin password | `docker exec -it racklume racklume reset-admin` prompts for a new password and signs out all admin sessions. Displays and data are kept. |
+| Forgot admin password | `docker exec -it racklume racklume reset-admin` prompts for a new password and signs out all admin sessions. Add `--username NAME` to rename the admin account. Displays and data are kept. |
 
 Logs: `docker compose logs -f racklume`. Set `LOG_LEVEL=debug` for per-poll detail. Secrets are never logged.
 

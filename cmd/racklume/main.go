@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -51,7 +52,7 @@ func main() {
 		case "healthcheck":
 			os.Exit(healthcheck())
 		case "reset-admin":
-			os.Exit(resetAdmin())
+			os.Exit(resetAdmin(os.Args[2:]))
 		case "version", "--version", "-v":
 			fmt.Println("racklume", version, "(tested with Pulse", pulseVersion+")")
 			return
@@ -184,7 +185,18 @@ func healthcheck() int {
 // resetAdmin is the local recovery path: run inside the container
 // (docker exec -it racklume racklume reset-admin). It needs filesystem access
 // to the data directory, so it works even if remote auth is broken.
-func resetAdmin() int {
+// Optional: --username NAME renames the administrator account.
+func resetAdmin(args []string) int {
+	fs := flag.NewFlagSet("reset-admin", flag.ContinueOnError)
+	username := fs.String("username", "", "rename the administrator account (default: keep current)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	*username = strings.TrimSpace(*username)
+	if *username != "" && (len(*username) > 64 || strings.ContainsAny(*username, " \t\r\n")) {
+		fmt.Fprintln(os.Stderr, "username must be 1–64 characters with no spaces")
+		return 2
+	}
 	st, err := store.Open(env("RACKLUME_DATA_DIR", "/data"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -202,6 +214,9 @@ func resetAdmin() int {
 		if s.Admin == nil {
 			s.Admin = &store.Admin{Username: "admin", CreatedAt: time.Now()}
 		}
+		if *username != "" {
+			s.Admin.Username = *username
+		}
 		s.Admin.PasswordHash = string(hash)
 		var keep []store.Session
 		for _, ss := range s.Sessions {
@@ -216,6 +231,6 @@ func resetAdmin() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	fmt.Println("Password reset; all admin sessions signed out. Restart is not required.")
+	fmt.Printf("Password reset for %q; all admin sessions signed out. Restart is not required.\n", st.Get().Admin.Username)
 	return 0
 }

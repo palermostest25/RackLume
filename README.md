@@ -167,7 +167,7 @@ The TV switches to the board within seconds and stays paired for 400 days. Remot
   - Back up the `racklume-data` volume. It holds the config, encrypted secrets and their key.
   - Back up `pulse-data` too.
   - *Settings → Export* saves the config **without** secrets.
-- **Forgotten password:** `docker exec -it racklume racklume reset-admin`.
+- **Forgotten password or rename the admin:** `docker exec -it racklume racklume reset-admin` (add `--username NAME` to rename).
 - **Health:** `docker inspect --format '{{.State.Health.Status}}' racklume`, or `GET /api/health`.
 
 See [docs/operations.md](docs/operations.md) for details and troubleshooting, and [docs/security.md](docs/security.md) for the threat model.
