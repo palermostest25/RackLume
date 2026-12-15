@@ -417,8 +417,16 @@ func summarize(devs []model.Device, b store.Board) Summary {
 			envDev = d
 		}
 	}
-	if s.Ambient == nil {
+	// A dedicated room/rack sensor (Elitech, Home Assistant, ...) beats a
+	// server's own "ambient" reading, which sits inside its chassis airflow.
+	for _, envOnly := range []bool{true, false} {
+		if s.Ambient != nil {
+			break
+		}
 		for i := range devs {
+			if envOnly && devs[i].Kind != model.KindEnvironment {
+				continue
+			}
 			if r := pick(&devs[i], "", model.RoleAmbient); r != nil {
 				s.Ambient, envDev = r, &devs[i]
 				break

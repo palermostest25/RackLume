@@ -12,7 +12,7 @@ RackLume runs next to an unmodified [Pulse](https://github.com/rcourtman/Pulse) 
   - server BMCs via Redfish (iLO, iDRAC, Supermicro, XCC)
   - rack temperature and humidity from Home Assistant or any JSON endpoint
 - **Boards:** automatic or hand-picked device lists, auto-rotation, live preview at 720p/1080p, and export/import.
-- **Google TV / Android TV app** that finds the server, starts by itself and updates from it, plus **TV management:** pairing by code (nothing to type on the TV, no tokens in URLs), remote reload and paging, and optional Fully Kiosk control (screen on/off, screenshots).
+- **Google TV / Android TV app** that finds the server, lets the TV sleep and comes back when it wakes, and updates from it, plus **TV management:** pairing by code (nothing to type on the TV, no tokens in URLs), remote reload and paging, and optional Fully Kiosk control (screen on/off, screenshots).
 - **Device tuning:** rename, hide, operator-confirmed merges, a primary temperature per card, and per-sensor thresholds.
 - **Notifications** via ntfy or webhook for RackLume's own adapters. Pulse already alerts on its hosts, so you don't get duplicates.
 - **Demo mode**, shown only while nothing real is connected and always labelled **DEMO**.
@@ -156,7 +156,7 @@ The TV switches to the board within seconds and stays paired for 400 days. Remot
 | Play/Pause | Pause auto-rotation. |
 | Channel ±, Page Up/Down | Change page. |
 | 1–9 | Jump to a board. |
-| Back (on the wall, TV app) | App menu: reload, change server, autostart, updates. |
+| Back (on the wall, TV app) | App menu: reload, change server, come back on wake, keep the screen on, updates. |
 
 [docs/tv.md](docs/tv.md) covers the Google TV app, Fully Kiosk, Samsung/LG, Chromecast and kiosk mode.
 

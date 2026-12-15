@@ -33,6 +33,11 @@ type Config struct {
 	Kind           string `json:"kind,omitempty"`       // environment (default) | other
 	Metrics        string `json:"metrics"`              // label|path|unit|role per line
 	ObservedAtPath string `json:"observedAtPath,omitempty"`
+	// IntervalPath points at the source's own update cadence in seconds (a
+	// data logger that records every 10 min is not stale after 3 min).
+	IntervalPath string `json:"intervalPath,omitempty"`
+	// Facts are extra label|path lines shown in the detail view.
+	Facts string `json:"facts,omitempty"`
 	httpx.TLSOptions
 }
 
@@ -51,6 +56,8 @@ func init() {
 			{Key: "metrics", Label: "Readings", Kind: "textarea", Required: true, Placeholder: "Rack temperature|state|C|ambient\nHumidity|attributes.humidity|%|humidity",
 				Help: "One per line: label|JSON path|unit|role. Path uses dots and array indexes (data.0.temp); leave empty for a plain-number body. Unit C = temperature; role ambient, inlet, exhaust, humidity."},
 			{Key: "observedAtPath", Label: "Observation time path", Kind: "text", Placeholder: "last_updated", Help: "Optional. RFC3339 or Unix seconds; keeps an unchanged sensor from looking live."},
+			{Key: "intervalPath", Label: "Update interval path", Kind: "text", Placeholder: "intervalSec", Help: "Optional. Seconds between the source's own readings, so a slow logger is not flagged stale."},
+			{Key: "facts", Label: "Details", Kind: "textarea", Placeholder: "Model|model\nSerial|serial", Help: "Optional. label|JSON path per line, shown in the device details."},
 			{Key: "caPem", Label: "Custom CA (PEM)", Kind: "textarea"},
 			{Key: "fingerprint", Label: "Pinned certificate SHA-256", Kind: "text"},
 		},
@@ -220,6 +227,16 @@ func Build(integration string, cfg Config, metrics []Metric, body []byte, now ti
 			}
 		}
 	}
+	if cfg.IntervalPath != "" {
+		if v, ok := Lookup(doc, cfg.IntervalPath); ok {
+			if f := num(v); f != nil && *f > 0 {
+				d.ExpectedInterval = int(*f)
+				if d.ExpectedInterval < 60 {
+					d.ExpectedInterval = 60
+				}
+			}
+		}
+	}
 	missing := 0
 	for _, m := range metrics {
 		v, _ := Lookup(doc, m.Path)
@@ -251,6 +268,21 @@ func Build(integration string, cfg Config, metrics []Metric, body []byte, now ti
 	if missing == len(metrics) {
 		d.SourceStatus = model.StatusUnknown
 		d.Reasons = append(d.Reasons, model.Reason{Code: "no_readings", Severity: model.SevWarning, Text: "Endpoint responded but no configured reading was found"})
+	}
+	for _, line := range strings.Split(cfg.Facts, "\n") {
+		label, path, ok := strings.Cut(strings.TrimSpace(line), "|")
+		if !ok || strings.TrimSpace(label) == "" {
+			continue
+		}
+		if v, ok := Lookup(doc, strings.TrimSpace(path)); ok && v != nil {
+			txt := fmt.Sprint(v)
+			if f, isNum := v.(float64); isNum {
+				txt = strconv.FormatFloat(f, 'f', -1, 64)
+			}
+			if txt != "" {
+				d.Facts = append(d.Facts, model.Fact{Label: strings.TrimSpace(label), Value: txt})
+			}
+		}
 	}
 	d.Facts = append(d.Facts, model.Fact{Label: "Endpoint", Value: hostOf(cfg.URL)})
 	return d

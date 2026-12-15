@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Serves an Elitech USB logger's newest reading to RackLume (read-only).
+# Install:
+#   install -m 755 racklume-elitech.py /usr/local/bin/racklume-elitech
+#   install -m 644 99-racklume-elitech.rules /etc/udev/rules.d/
+#   udevadm control --reload-rules && udevadm trigger -s hidraw
+#   install -m 644 racklume-elitech.service /etc/systemd/system/
+#   # For USB HID loggers (default: auto), no override needed.
+#   # For legacy serial loggers, run `systemctl edit racklume-elitech` and set
+#   # ELITECH_DEVICE=/dev/serial/by-id/... and SupplementaryGroups=dialout + DeviceAllow=char-ttyUSB rw.
+#   systemctl enable --now racklume-elitech
+# Then add an "HTTP / JSON sensor" integration in RackLume pointing at
+# http://<this host>:7659/ (see docs/operations.md).
+[Unit]
+Description=RackLume Elitech logger reader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=ELITECH_DEVICE=auto
+Environment=ELITECH_LISTEN=0.0.0.0:7659
+Environment=ELITECH_POLL=120
+ExecStart=/usr/local/bin/racklume-elitech --device ${ELITECH_DEVICE} --listen ${ELITECH_LISTEN} --poll ${ELITECH_POLL}
+DynamicUser=yes
+SupplementaryGroups=plugdev
+DevicePolicy=closed
+DeviceAllow=char-hidraw rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

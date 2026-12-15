@@ -79,7 +79,10 @@ function useFeed(board: string | null, onUnauthorized: () => void) {
         if (Date.now() - last.current > 60000) { last.current = Date.now() - 45000; open(); }
       }
     }, 5000);
-    const wake = () => { if (Date.now() - last.current > 30000) open(); };
+    const wake = () => {
+      if (document.hidden) return;
+      if (!es || es.readyState !== EventSource.OPEN || Date.now() - last.current > 15000) open();
+    };
     addEventListener('online', wake);
     document.addEventListener('visibilitychange', wake);
     return () => { closed = true; es?.close(); clearInterval(wd); removeEventListener('online', wake); document.removeEventListener('visibilitychange', wake); };

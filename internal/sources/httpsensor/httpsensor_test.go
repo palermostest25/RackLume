@@ -46,3 +46,24 @@ func TestPlainNumberBody(t *testing.T) {
 		t.Fatalf("%+v", d.Temps)
 	}
 }
+
+func TestLoggerIntervalAndFacts(t *testing.T) {
+	now := time.Date(2026, 12, 15, 3, 0, 0, 0, time.UTC)
+	ms, _ := ParseMetrics("Rack air|temperature|C|ambient")
+	cfg := Config{Name: "Elitech", URL: "http://pve:7659/", ObservedAtPath: "observedAt", IntervalPath: "intervalSec", Facts: "Model|model\nRecords|recordCount\nMissing|nope"}
+	body := []byte(`{"temperature": 24.2, "observedAt": "2026-12-15T10:50:00+08:00", "intervalSec": 600, "model": "RC-5", "recordCount": 812}`)
+	d := Build("el", cfg, ms, body, now)
+	if d.ExpectedInterval != 600 {
+		t.Fatalf("interval = %d", d.ExpectedInterval)
+	}
+	if !d.LastSeen.Equal(time.Date(2026, 12, 15, 2, 50, 0, 0, time.UTC)) {
+		t.Fatalf("lastSeen = %v", d.LastSeen)
+	}
+	got := map[string]string{}
+	for _, f := range d.Facts {
+		got[f.Label] = f.Value
+	}
+	if got["Model"] != "RC-5" || got["Records"] != "812" || got["Missing"] != "" {
+		t.Fatalf("facts = %v", got)
+	}
+}

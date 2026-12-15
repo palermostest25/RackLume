@@ -22,6 +22,11 @@ final class Prefs {
 
     static void setAutostart(Context c, boolean on) { p(c).edit().putBoolean("autostart", on).apply(); }
 
+    /** Hold the screen on while the wall is showing. Off: the TV sleeps on its own schedule. */
+    static boolean keepScreenOn(Context c) { return p(c).getBoolean("keepOn", false); }
+
+    static void setKeepScreenOn(Context c, boolean on) { p(c).edit().putBoolean("keepOn", on).apply(); }
+
     /** Version code the user chose to skip in the update prompt. */
     static int skippedVersion(Context c) { return p(c).getInt("skip", 0); }
 

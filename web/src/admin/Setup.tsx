@@ -270,7 +270,7 @@ export function TVApp() {
             <li>A six-character code appears. Approve it under <a href="/admin/displays">Displays</a>.</li>
             <li>When asked, allow <b>Display over other apps</b>. That lets the wall come back by itself when the TV wakes or restarts.</li>
           </ol>
-          <p class="muted" style={{ fontSize: '12px' }}>No permission screen on your TV? Turn on network debugging and run <span class="kbd">adb shell appops set app.racklume.tv SYSTEM_ALERT_WINDOW allow</span> once. If the screen still goes dark after a few hours, set the TV's Settings → System → Energy → Turn off display to Never.</p>
+          <p class="muted" style={{ fontSize: '12px' }}>No permission screen on your TV? Turn on network debugging and run <span class="kbd">adb shell appops set app.racklume.tv SYSTEM_ALERT_WINDOW allow</span> once. The TV sleeps on its own schedule; wake it with the remote and the wall comes back. To keep it on all the time, choose Keep the screen on in the app menu (Back on the wall).</p>
           {tv && <div class="btns"><a class="btn" href="/tv/racklume-tv.apk"><Icon name="arrowdown" />Download APK ({Math.round((tv.size ?? 0) / 1024)} KiB)</a><span class="muted num" style={{ fontSize: '12px' }}>SHA-256 {tv.sha256?.slice(0, 16)}…</span></div>}
         </div>
         <div class="box">
@@ -282,7 +282,7 @@ export function TVApp() {
             <tr><td><span class="kbd">1</span>–<span class="kbd">9</span></td><td>Jump to board 1–9</td></tr>
             <tr><td><span class="kbd">CH+ / CH−</span></td><td>Next / previous page</td></tr>
             <tr><td><span class="kbd">⏯</span></td><td>Pause / resume page rotation</td></tr>
-            <tr><td><span class="kbd">Back</span> on the wall</td><td>App menu: reload, change server, start automatically, check for updates</td></tr>
+            <tr><td><span class="kbd">Back</span> on the wall</td><td>App menu: reload, change server, come back on wake, keep the screen on, check for updates</td></tr>
           </tbody></table>
         </div>
       </div>

@@ -7,9 +7,9 @@ Any TV or kiosk browser that can open a web page works. RackLume scales its layo
 RackLume ships a small native app for Google TV and Android TV (`android/` in this repo, about 50 KB). It is a full-screen shell around the wall that:
 
 - finds the RackLume server on the TV's network by itself, or takes a typed address;
-- keeps the screen on and hides the system bars;
-- comes back by itself after the TV restarts or wakes from standby;
-- sends **Back** to the page first (close details, drop the highlight); Back on the bare wall opens a menu: reload, change server, start automatically on/off, check for updates;
+- lets the TV dim and sleep on its own schedule, and comes back by itself when the TV is woken with the remote or restarts (or keeps the screen on, if you prefer);
+- hides the system bars;
+- sends **Back** to the page first (close details, drop the highlight); Back on the bare wall opens a menu: reload, change server, come back on wake, keep the screen on, check for updates;
 - recovers from network loss and WebView crashes without anyone touching it;
 - offers new versions published on your server, and doubles as an optional screensaver.
 
@@ -20,7 +20,7 @@ RackLume ships a small native app for Google TV and Android TV (`android/` in th
 3. Open **RackLume** from the Apps row and pick the server. Approve the pairing code under **Administration → Displays**.
 4. When asked, allow **Display over other apps**. Android only lets an app come to the front by itself (after boot or wake) with that permission. Some Google TV builds hide the screen; then grant it once over ADB: `adb shell appops set app.racklume.tv SYSTEM_ALERT_WINDOW allow`.
 
-If the TV still switches the panel off after a few hours, set **Settings → System → Energy → Turn off display** to **Never**.
+The TV sleeps as its energy settings say (**Settings → System → Energy**). Wake it with the remote (power, or OK on remotes that wake the TV) and the wall is back within a few seconds. For an always-on wall, choose **Keep the screen on** in the app menu instead.
 
 ### Build and publish
 

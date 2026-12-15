@@ -17,13 +17,17 @@ import android.os.Looper;
 
 /**
  * Keeps a screen-on listener alive so the wall comes back when the TV wakes
- * from standby, and opens it after boot. Android only lets it bring the
+ * from sleep (power or OK on the remote, as the TV allows), and opens it
+ * after boot. Android only lets it bring the
  * activity forward when "Display over other apps" is allowed.
  */
 public class WakeService extends Service {
     private static final String CHANNEL = "wake";
     private static final String EXTRA_LAUNCH = "launch";
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable launchTask = new Runnable() {
+        @Override public void run() { launch(); }
+    };
     private BroadcastReceiver screenOn;
 
     static void start(Context c, boolean launch) {
@@ -48,16 +52,18 @@ public class WakeService extends Service {
         } else {
             nb = legacyBuilder();
         }
-        Notification n = nb.setSmallIcon(R.drawable.icon).setContentTitle("RackLume").setContentText("Opens the wall when the TV wakes").build();
+        Notification n = nb.setSmallIcon(R.drawable.icon).setContentTitle("RackLume").setContentText("Shows the wall when the TV wakes").build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, n);
 
         screenOn = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
-                ui.postDelayed(new Runnable() { @Override public void run() { launch(); } }, 2500);
+                ui.removeCallbacks(launchTask);
+                ui.postDelayed(launchTask, 1500);
             }
         };
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_DREAMING_STOPPED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOn, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenOn, f);
     }

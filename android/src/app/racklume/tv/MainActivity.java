@@ -35,8 +35,9 @@ import android.widget.Toast;
 
 /**
  * Full-screen wallboard. The web app does the drawing and the remote
- * navigation; this shell keeps the screen on, survives network and renderer
- * failures, routes Back to the page first, and offers a small menu.
+ * navigation; this shell lets the TV sleep normally and returns to the wall
+ * when it wakes, survives network and renderer failures, routes Back to the
+ * page first, and offers a small menu.
  */
 public class MainActivity extends Activity {
     private static final long RETRY_MS = 10_000;
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        applyKeepOn();
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
         setContentView(root);
@@ -105,6 +106,12 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();
+    }
+
+    /** By default the TV is free to dim and sleep; the wake service brings the wall back. */
+    private void applyKeepOn() {
+        if (Prefs.keepScreenOn(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @SuppressWarnings("deprecation")
@@ -287,7 +294,8 @@ public class MainActivity extends Activity {
                 "Back to the wall",
                 "Reload",
                 "Change server  ·  " + (server == null ? "none" : server.replaceFirst("^https?://", "")),
-                "Open by itself when the TV turns on  ·  " + (auto ? (overlay ? "On" : "On, needs permission") : "Off"),
+                "Come back when the TV wakes  ·  " + (auto ? (overlay ? "On" : "On, needs permission") : "Off"),
+                "Keep the screen on  ·  " + (Prefs.keepScreenOn(this) ? "On" : "Off, the TV sleeps as usual"),
                 "Check for updates  ·  v" + Updater.versionName(this),
                 "Exit",
         };
@@ -301,10 +309,14 @@ public class MainActivity extends Activity {
                             case 3:
                                 if (!auto) { Prefs.setAutostart(MainActivity.this, true); WakeService.start(MainActivity.this, false); maybeExplainAutostart(); }
                                 else if (!overlay) requestOverlay();
-                                else { Prefs.setAutostart(MainActivity.this, false); WakeService.stop(MainActivity.this); toast("RackLume will no longer open by itself"); }
+                                else { Prefs.setAutostart(MainActivity.this, false); WakeService.stop(MainActivity.this); toast("RackLume will no longer come back by itself"); }
                                 break;
-                            case 4: Updater.check(MainActivity.this, server, false); break;
-                            case 5: finish(); break;
+                            case 4:
+                                Prefs.setKeepScreenOn(MainActivity.this, !Prefs.keepScreenOn(MainActivity.this));
+                                applyKeepOn();
+                                break;
+                            case 5: Updater.check(MainActivity.this, server, false); break;
+                            case 6: finish(); break;
                             default: break;
                         }
                     }

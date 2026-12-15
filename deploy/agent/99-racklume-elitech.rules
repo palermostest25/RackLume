@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Grants plugdev read/write access ONLY to allow-listed Elitech USB HID loggers.
+# Serial ports (ttyUSB/ttyACM) and other HID devices are untouched.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="246c", ATTRS{idProduct}=="9001", GROUP="plugdev", MODE="0660", SYMLINK+="elitech-logger"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="3005", GROUP="plugdev", MODE="0660", SYMLINK+="elitech-logger"

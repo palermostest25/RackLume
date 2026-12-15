@@ -432,9 +432,9 @@ li{margin:.35rem 0}.muted{color:#9a978e}</style></head><body>
 <li>Install <b>Downloader</b> (by AFTVnews) from the Play Store and allow it to <b>install unknown apps</b> (Settings → Apps → Security &amp; restrictions).</li>
 <li>In Downloader, enter <code>%s/tv/racklume-tv.apk</code> and install.</li>
 <li>Open <b>RackLume</b> from the Apps row. It finds this server on the network by itself (or type the address), then shows a six-character code: approve it under <b>Administration → Displays</b>.</li>
-<li>When it asks, allow <b>Display over other apps</b>. That is what lets it come back on its own when the TV wakes or restarts.</li></ol>
-<h2>Using it</h2><p>The D-pad moves between tiles, <kbd>OK</kbd> opens a device, <kbd>Back</kbd> closes it. <kbd>Back</kbd> on the wall itself opens the app menu: reload, change server, start automatically on/off, check for updates. New versions published on this server are offered by the app itself.</p>
-<p>If the screen still turns off after a few hours, set <b>Settings → System → Energy → Turn off display</b> to <b>Never</b> on the TV.</p>
+<li>When it asks, allow <b>Display over other apps</b>. That is what lets the wall come back on its own when the TV wakes or restarts.</li></ol>
+<h2>Using it</h2><p>The D-pad moves between tiles, <kbd>OK</kbd> opens a device, <kbd>Back</kbd> closes it. <kbd>Back</kbd> on the wall itself opens the app menu: reload, change server, come back on wake, keep the screen on, check for updates. New versions published on this server are offered by the app itself.</p>
+<p>The TV dims and sleeps on its own schedule (<b>Settings → System → Energy</b>). Wake it with the remote and RackLume comes back by itself. To keep the wall on permanently instead, choose <b>Keep the screen on</b> in the app menu.</p>
 <h2>No permission screen?</h2><p>Some Google TV builds hide <b>Display over other apps</b>. With developer options and network debugging on (Settings → System → About → press <b>Android TV OS build</b> 7 times), from a computer: <code>adb connect TV-IP &amp;&amp; adb shell appops set app.racklume.tv SYSTEM_ALERT_WINDOW allow</code></p>
 <p class="muted">Server: %s</p></body></html>`
 
