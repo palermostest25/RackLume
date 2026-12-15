@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -24,6 +25,13 @@ type Store struct {
 	secrets *Secrets
 	subs    map[int]func()
 	nextSub int
+
+	// External-change detection: another process (racklume reset-admin, an
+	// operator restoring a backup) may replace state.json while the server
+	// runs. fi is the file as last written or loaded by this process.
+	fi         os.FileInfo
+	lastCheck  atomic.Int64 // unix nanos of the last disk check made by Get
+	checkEvery time.Duration
 }
 
 // Open loads (or initialises) the store in dir.
@@ -31,7 +39,7 @@ func Open(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	s := &Store{dir: dir}
+	s := &Store{dir: dir, checkEvery: time.Second}
 	sec, err := openSecrets(dir)
 	if err != nil {
 		return nil, fmt.Errorf("secrets: %w", err)
@@ -43,6 +51,62 @@ func Open(dir string) (*Store, error) {
 	}
 	s.state = st
 	return s, s.write(st)
+}
+
+// changedOnDiskLocked reports whether state.json was replaced or modified by
+// someone other than this Store since it was last written or loaded.
+func (s *Store) changedOnDiskLocked() bool {
+	cur, err := os.Stat(s.path())
+	if err != nil || s.fi == nil {
+		return false
+	}
+	return !os.SameFile(cur, s.fi) || !cur.ModTime().Equal(s.fi.ModTime()) || cur.Size() != s.fi.Size()
+}
+
+// reloadLocked replaces the in-memory state with the file on disk. On a load
+// error the current state is kept (and will overwrite the bad file on the next
+// Update), so a half-edited file can never take the server down.
+func (s *Store) reloadLocked() bool {
+	st, err := s.load()
+	if err != nil {
+		if fi, err := os.Stat(s.path()); err == nil {
+			s.fi = fi // don't retry the same bad file on every call
+		}
+		return false
+	}
+	s.state = st
+	if fi, err := os.Stat(s.path()); err == nil {
+		s.fi = fi
+	}
+	return true
+}
+
+func (s *Store) notify() {
+	s.mu.RLock()
+	subs := make([]func(), 0, len(s.subs))
+	for _, f := range s.subs {
+		subs = append(subs, f)
+	}
+	s.mu.RUnlock()
+	for _, f := range subs {
+		f()
+	}
+}
+
+// refreshFromDisk reloads state.json if another process changed it. Checks are
+// rate-limited so the hot read path costs at most one stat per checkEvery.
+func (s *Store) refreshFromDisk() {
+	now := time.Now().UnixNano()
+	last := s.lastCheck.Load()
+	if now-last < int64(s.checkEvery) || !s.lastCheck.CompareAndSwap(last, now) {
+		return
+	}
+	s.mu.Lock()
+	reloaded := s.changedOnDiskLocked() && s.reloadLocked()
+	s.mu.Unlock()
+	if reloaded {
+		s.notify()
+	}
 }
 
 func (s *Store) path() string { return filepath.Join(s.dir, "state.json") }
@@ -90,7 +154,13 @@ func (s *Store) write(st *State) error {
 	if err != nil {
 		return err
 	}
-	return atomicWrite(s.path(), b, 0o600)
+	if err := atomicWrite(s.path(), b, 0o600); err != nil {
+		return err
+	}
+	if fi, err := os.Stat(s.path()); err == nil {
+		s.fi = fi
+	}
+	return nil
 }
 
 func atomicWrite(path string, b []byte, mode os.FileMode) error {
@@ -119,6 +189,7 @@ func atomicWrite(path string, b []byte, mode os.FileMode) error {
 
 // Get returns a deep copy of the current state.
 func (s *Store) Get() *State {
+	s.refreshFromDisk()
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return clone(s.state)
@@ -127,6 +198,9 @@ func (s *Store) Get() *State {
 // Update applies fn to a copy of the state and persists it if fn succeeds.
 func (s *Store) Update(fn func(*State) error) error {
 	s.mu.Lock()
+	if s.changedOnDiskLocked() {
+		s.reloadLocked() // never overwrite another process's change with stale memory
+	}
 	next := clone(s.state)
 	if err := fn(next); err != nil {
 		s.mu.Unlock()
