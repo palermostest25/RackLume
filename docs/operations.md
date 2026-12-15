@@ -9,6 +9,8 @@ Everything RackLume keeps lives in its data volume (`/data` in the container):
 | `state.json` | Settings, integrations (without secrets), boards, device overrides, displays and sessions. Session tokens are stored only as SHA-256 hashes. |
 | `secrets.json` | Integration passwords and tokens, encrypted with AES-256-GCM. |
 | `secret.key` | The key for `secrets.json`. Back it up together with `secrets.json`; keep both private. |
+| `history.json` | Sparkline metric history saved across restarts. |
+| `tv/` | Published Google TV app (`racklume-tv.apk` and `release.json`) served at `/tv` and `/api/tv/latest`. |
 | `state.json.v<N>.<time>.bak` | Automatic backup made before a schema migration. |
 | `setup-code.txt` | First-run setup code. It is deleted once the admin exists. |
 
