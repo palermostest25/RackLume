@@ -38,6 +38,21 @@ const paths: Record<string, JSX.Element> = {
   up: <path d="m6 15 6-6 6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
   home: <><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /></>,
+  router: <><rect x="2" y="13" width="20" height="7" rx="2" /><path d="M6 16.5h.01M10 16.5h.01M8 13l4-6 4 6M12 3v4" /></>,
+  wifi: <><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0" /><path d="M12 19.5h.01" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" /></>,
+  container: <><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5v-7Z" /><path d="M3 8.5 12 13l9-4.5M12 13v7" /></>,
+  vm: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4M7 8h4v4H7z" /></>,
+  cpu: <><rect x="6" y="6" width="12" height="12" rx="1.5" /><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></>,
+  disk: <><rect x="4" y="3" width="16" height="18" rx="2" /><circle cx="12" cy="11" r="4" /><path d="M12 11h.01M8 18h.01" /></>,
+  service: <><path d="M4 6h16M4 12h16M4 18h10" /><circle cx="19" cy="18" r="2" /></>,
+  rack: <><rect x="4" y="2" width="16" height="20" rx="1.5" /><path d="M4 7h16M4 12h16M4 17h16M7 4.5h.01M7 9.5h.01M7 14.5h.01M7 19.5h.01" /></>,
+  external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
+  arrowdown: <path d="M12 4v16M6 14l6 6 6-6" />,
+  arrowup: <path d="M12 20V4M6 10l6-6 6 6" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 };
 
 export function Icon({ name, size, class: cls, label }: { name: string; size?: string; class?: string; label?: string }) {

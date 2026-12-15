@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math/rand"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -75,6 +76,7 @@ type Engine struct {
 func New(st *store.Store, lg *slog.Logger) *Engine {
 	e := &Engine{st: st, lg: lg, runners: map[string]*runner{}, hist: NewHistory(240, 30*time.Second), subs: map[chan struct{}]struct{}{}, kick: make(chan struct{}, 1)}
 	e.view = &View{At: time.Now()}
+	e.hist.Load(e.historyPath(), time.Now())
 	st.OnChange(func() { e.Kick() })
 	return e
 }
@@ -94,11 +96,14 @@ func (e *Engine) Kick() {
 func (e *Engine) Run(ctx context.Context) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
+	save := time.NewTicker(5 * time.Minute)
+	defer save.Stop()
 	e.reconcile(ctx)
 	e.compose()
 	for {
 		select {
 		case <-ctx.Done():
+			e.saveHistory()
 			e.mu.Lock()
 			for _, r := range e.runners {
 				r.cancel()
@@ -113,6 +118,23 @@ func (e *Engine) Run(ctx context.Context) {
 			e.compose()
 		case <-tick.C:
 			e.compose()
+		case <-save.C:
+			e.saveHistory()
+		}
+	}
+}
+
+func (e *Engine) historyPath() string {
+	if e.st == nil || e.st.Dir() == "" {
+		return ""
+	}
+	return filepath.Join(e.st.Dir(), "history.json")
+}
+
+func (e *Engine) saveHistory() {
+	if p := e.historyPath(); p != "" {
+		if err := e.hist.Save(p); err != nil {
+			e.lg.Warn("save history", "err", err)
 		}
 	}
 }
@@ -243,6 +265,9 @@ func (e *Engine) View() *View {
 
 // History returns history points for a device.
 func (e *Engine) History(id string) []Point { return e.hist.Get(id) }
+
+// Spark returns recent per-metric samples for card sparklines.
+func (e *Engine) Spark(id string, n int) map[string][]float64 { return e.hist.Spark(id, n) }
 
 // Subscribe returns a channel signalled when the view changes.
 func (e *Engine) Subscribe() (chan struct{}, func()) {

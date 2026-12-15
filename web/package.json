@@ -11,6 +11,9 @@
     "test": "node --test --experimental-strip-types src/*.test.ts"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "5.3.1",
     "preact": "10.29.8"
   },
   "devDependencies": {

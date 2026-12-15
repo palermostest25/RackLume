@@ -81,6 +81,8 @@ func (s *Server) handleAdminState(w http.ResponseWriter, r *http.Request) {
 	}
 	s.pmu.Unlock()
 	sort.Slice(pend, func(i, j int) bool { return pend[i]["code"].(string) < pend[j]["code"].(string) })
+	_, agentOK := s.agentReady(st)
+	tvRel, _ := s.tvRelease()
 	writeJSON(w, 200, map[string]any{
 		"settings":      st.Settings,
 		"admin":         map[string]any{"username": st.Admin.Username},
@@ -94,6 +96,11 @@ func (s *Server) handleAdminState(w http.ResponseWriter, r *http.Request) {
 		"notifications": st.Notifications,
 		"notifySecrets": map[string]bool{"ntfyToken": s.st.Secrets().Has("notifications", "ntfyToken"), "webhookAuth": s.st.Secrets().Has("notifications", "webhookAuth")},
 		"demo":          v.Demo,
+		"racks":         st.Racks,
+		"links":         st.Links,
+		"enrollments":   enrollList(st),
+		"agent":         map[string]any{"pulseUrl": st.Settings.AgentPulseURL, "tokenSet": s.st.Secrets().Has("agent", "pulseToken"), "ready": agentOK},
+		"tv":            tvRel,
 		"version":       s.cfg.Version,
 		"pulseVersion":  s.cfg.PulseVersion,
 	})
@@ -732,4 +739,21 @@ func (s *Server) handleNotifyTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+func enrollList(st *store.State) []map[string]any {
+	out := []map[string]any{}
+	for i := len(st.Enrollments) - 1; i >= 0; i-- {
+		e := st.Enrollments[i]
+		state := "waiting"
+		switch {
+		case !e.UsedAt.IsZero():
+			state = "used"
+		case time.Now().After(e.ExpiresAt):
+			state = "expired"
+		}
+		out = append(out, map[string]any{"id": e.ID, "name": e.Name, "hostname": e.Hostname, "kind": e.Kind, "state": state,
+			"createdAt": e.CreatedAt, "expiresAt": e.ExpiresAt, "usedAt": e.UsedAt, "usedFrom": e.UsedFrom})
+	}
+	return out
 }

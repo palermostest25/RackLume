@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { api } from '../api';
-import type { Board, Device } from '../types';
+import type { Board, Device, Link, Rack } from '../types';
 
 export interface Field { key: string; label: string; kind: string; required?: boolean; secret?: boolean; placeholder?: string; help?: string; options?: string[]; default?: unknown }
 export interface Spec { type: string; label: string; description: string; defaultIntervalSec: number; fields: Field[] }
@@ -20,6 +20,10 @@ export interface AdminState {
   displays: { display: Display; fullyPasswordSet: boolean; online: boolean }[] | null;
   pendingPairs: { code: string; ip: string; userAgent: string; expires: string }[] | null;
   notifications: Notifications; notifySecrets: Record<string, boolean>; demo: boolean; version: string; pulseVersion: string;
+  racks?: Rack[]; links?: Link[] | null;
+  enrollments?: { id: string; name: string; hostname: string; kind: string; state: 'waiting' | 'used' | 'expired'; createdAt: string; expiresAt: string; usedAt?: string; usedFrom?: string }[];
+  agent?: { pulseUrl: string; tokenSet: boolean; ready: boolean };
+  tv?: { versionCode?: number; versionName?: string; sha256?: string; size?: number } | null;
 }
 
 /** Loads admin state; optionally refreshes on an interval. */
@@ -99,4 +103,4 @@ export function pickJSON(): Promise<unknown> {
   });
 }
 
-export const KINDS = ['server', 'storage', 'network', 'ups', 'environment', 'bmc', 'other'];
+export const KINDS = ['server', 'storage', 'network', 'ups', 'environment', 'bmc', 'service', 'other'];

@@ -55,6 +55,28 @@ type resource struct {
 	// IncidentSummary is Pulse's human-readable explanation of an active
 	// incident (e.g. Ceph health detail).
 	IncidentSummary string `json:"incidentSummary"`
+	// Incidents carry the platform's own explanation (e.g. TrueNAS alert text).
+	Incidents []struct {
+		Code     string `json:"code"`
+		Severity string `json:"severity"`
+		Summary  string `json:"summary"`
+		Source   string `json:"source"`
+	} `json:"incidents"`
+	Technology string      `json:"technology"`
+	Docker     *dockerData `json:"docker"`
+}
+
+// dockerData is a container as reported by a Pulse agent with Docker
+// monitoring enabled.
+type dockerData struct {
+	Image          string   `json:"image"`
+	ComposeProject string   `json:"composeProject"`
+	ContainerState string   `json:"containerState"` // running | exited | restarting | paused ...
+	Health         string   `json:"health"`         // healthy | unhealthy | starting | ""
+	RestartCount   int      `json:"restartCount"`
+	UptimeSeconds  *float64 `json:"uptimeSeconds"`
+	ExitCode       *int     `json:"exitCode"`
+	OOMKilled      bool     `json:"oomKilled"`
 }
 
 type sourceStatus struct {
@@ -113,7 +135,12 @@ type agentData struct {
 		Total      float64 `json:"total"`
 		Used       float64 `json:"used"`
 	} `json:"disks"`
-	Sensors *sensors `json:"sensors"`
+	Sensors        *sensors `json:"sensors"`
+	PackageUpdates *struct {
+		Supported      bool `json:"supported"`
+		PendingCount   int  `json:"pendingCount"`
+		RebootRequired bool `json:"rebootRequired"`
+	} `json:"packageUpdates"`
 }
 
 type sensors struct {

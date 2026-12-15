@@ -27,11 +27,15 @@ import (
 	"github.com/palermostest25/RackLume/internal/web"
 
 	// Adapters register themselves.
+	_ "github.com/palermostest25/RackLume/internal/sources/checkmk"
 	_ "github.com/palermostest25/RackLume/internal/sources/httpsensor"
 	_ "github.com/palermostest25/RackLume/internal/sources/nut"
+	_ "github.com/palermostest25/RackLume/internal/sources/probe"
 	_ "github.com/palermostest25/RackLume/internal/sources/pulse"
 	_ "github.com/palermostest25/RackLume/internal/sources/redfish"
 	_ "github.com/palermostest25/RackLume/internal/sources/snmp"
+	_ "github.com/palermostest25/RackLume/internal/sources/truenas"
+	_ "github.com/palermostest25/RackLume/internal/sources/unifi"
 )
 
 var (
@@ -84,7 +88,8 @@ func run(lg *slog.Logger) error {
 	eng := engine.New(st, lg)
 	n := alerts.New(st, lg)
 	eng.OnView(n.Observe)
-	go eng.Run(ctx)
+	engDone := make(chan struct{})
+	go func() { eng.Run(ctx); close(engDone) }()
 
 	srv := web.New(web.Config{Version: version, PulseVersion: pulseVersion, TrustProxy: env("RACKLUME_TRUST_PROXY", "false") == "true", SetupCode: os.Getenv("RACKLUME_SETUP_CODE")}, st, eng, n, lg)
 	addr := env("RACKLUME_LISTEN", ":8080")
@@ -98,6 +103,10 @@ func run(lg *slog.Logger) error {
 	lg.Info("RackLume listening", "addr", addr, "version", version, "data", dataDir)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
+	}
+	select { // let the engine save its history
+	case <-engDone:
+	case <-time.After(5 * time.Second):
 	}
 	return nil
 }

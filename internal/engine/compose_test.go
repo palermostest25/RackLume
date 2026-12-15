@@ -129,3 +129,29 @@ func TestStorageFullReason(t *testing.T) {
 		t.Fatalf("93%% full pool should warn: %s", vis[0].Status)
 	}
 }
+
+func TestMergedCriticalHardwareMakesHostCritical(t *testing.T) {
+	now := time.Now()
+	h := host("pulse:px", now, temp("cpu", model.RoleCPU, 60))
+	h.SourceSeverity = model.StatusWarning
+	bmc := host("redfish:ilo", now, temp("02-CPU 1", model.RoleCPU, 40), temp("01-Inlet", model.RoleInlet, 24))
+	bmc.Kind = model.KindBMC
+	bmc.SourceSeverity = model.StatusCritical
+	bmc.Sources = []model.SourceRef{{Type: "redfish"}}
+	bmc.Reasons = []model.Reason{{Code: "bmc_psu", Severity: model.SevCritical, Text: "Power supply 1: critical"}}
+	st := state()
+	st.Overrides["redfish:ilo"] = &store.DeviceOverride{MergeInto: "pulse:px"}
+	vis, _, _ := Compose([]model.Device{h, bmc}, st, now)
+	d := status(t, vis, "pulse:px")
+	if d.Status != model.StatusCritical {
+		t.Fatalf("status %s, want critical; reasons %+v", d.Status, d.Reasons)
+	}
+	if d.Primary != "cpu" {
+		t.Fatalf("primary %s: the BMC's CPU margin must not headline", d.Primary)
+	}
+	for _, s := range d.Temps {
+		if s.ID == "redfish:ilo#02-CPU 1" && !s.Hidden {
+			t.Fatal("BMC CPU reading should be hidden when the OS reports CPU packages")
+		}
+	}
+}

@@ -18,6 +18,7 @@ const (
 	KindUPS         Kind = "ups"
 	KindEnvironment Kind = "environment"
 	KindBMC         Kind = "bmc"
+	KindService     Kind = "service" // logical: service checks, monitoring roll-ups
 	KindOther       Kind = "other"
 )
 
@@ -189,6 +190,58 @@ type Network struct {
 	OutBps     *float64 `json:"outBps,omitempty"`
 	Errors     *float64 `json:"errors,omitempty"`
 	Uplink     string   `json:"uplink,omitempty"`
+	// Gateway / WAN (routers only).
+	WAN       string   `json:"wan,omitempty"` // "up" | "down" | ""
+	WANIP     string   `json:"wanIp,omitempty"`
+	ISP       string   `json:"isp,omitempty"`
+	LatencyMs *float64 `json:"latencyMs,omitempty"`
+	Clients   *int     `json:"clients,omitempty"`
+	PoEW      *float64 `json:"poeW,omitempty"`
+	Ports     []Port   `json:"ports,omitempty"`
+}
+
+// Port is one switch port, for faceplate rendering.
+type Port struct {
+	N         int     `json:"n"`
+	Name      string  `json:"name,omitempty"`
+	Up        bool    `json:"up"`
+	SpeedMbps int     `json:"speedMbps,omitempty"`
+	PoE       bool    `json:"poe,omitempty"`
+	Uplink    bool    `json:"uplink,omitempty"`
+	SFP       bool    `json:"sfp,omitempty"`
+	Disabled  bool    `json:"disabled,omitempty"`
+	RateBps   float64 `json:"rateBps,omitempty"`
+}
+
+// Guest is a VM, container or app hosted on a device (drill-down detail).
+type Guest struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Type    string   `json:"type"`   // vm | ct | app | docker
+	Status  string   `json:"status"` // running | stopped | paused | unhealthy ...
+	CPU     *float64 `json:"cpu,omitempty"`
+	Mem     *float64 `json:"mem,omitempty"` // percent
+	MemUsed float64  `json:"memUsed,omitempty"`
+	Detail  string   `json:"detail,omitempty"` // e.g. "health check failing", "restarting (412×)"
+}
+
+// Check is one service/health check result (HTTP probe, Checkmk service...).
+type Check struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Group     string    `json:"group,omitempty"`
+	Status    Status    `json:"status"`
+	Text      string    `json:"text,omitempty"`
+	LatencyMs *float64  `json:"latencyMs,omitempty"`
+	CertDays  *float64  `json:"certDays,omitempty"`
+	URL       string    `json:"url,omitempty"`
+	Since     time.Time `json:"since,omitempty"`
+}
+
+// Link is a labelled URL.
+type Link struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
 }
 
 // SourceRef records which integration contributed to a device.
@@ -245,10 +298,14 @@ type Device struct {
 	UPS     *UPS     `json:"ups,omitempty"`
 	Network *Network `json:"network,omitempty"`
 
-	Guests  *GuestCount `json:"guests,omitempty"`
-	Facts   []Fact      `json:"facts,omitempty"`
-	Sources []SourceRef `json:"sources"`
-	Link    string      `json:"link,omitempty"` // deep link to the source UI
+	Guests    *GuestCount `json:"guests,omitempty"`
+	GuestList []Guest     `json:"guestList,omitempty"`
+	Apps      *GuestCount `json:"apps,omitempty"` // containers / TrueNAS apps
+	Checks    []Check     `json:"checks,omitempty"`
+	Links     []Link      `json:"links,omitempty"`
+	Facts     []Fact      `json:"facts,omitempty"`
+	Sources   []SourceRef `json:"sources"`
+	Link      string      `json:"link,omitempty"` // deep link to the source UI
 
 	// Hints used for merge suggestions; never used to merge automatically.
 	Hostnames []string `json:"-"`

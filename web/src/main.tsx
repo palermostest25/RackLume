@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MIT
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
+import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
+import '@fontsource/ibm-plex-sans-condensed/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles.css';
+import './wall/wall.css';
 import { api, navigate } from './api';
 import type { Session } from './types';
 import { Wallboard } from './wall/Wallboard';

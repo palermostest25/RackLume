@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT. A rack with three lit units. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0B0D10" android:pathData="M0,0h108v108h-108z" />
+    <path android:strokeColor="#9AA4B2" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M30,20h48v68h-48z" />
+    <path android:fillColor="#1A1E24" android:pathData="M36,28h36v12h-36z M36,46h36v12h-36z M36,64h36v12h-36z" />
+    <path android:fillColor="#3FB8A8" android:pathData="M40,32h4v4h-4z M40,50h4v4h-4z" />
+    <path android:fillColor="#F0B429" android:pathData="M40,68h4v4h-4z" />
+    <path android:fillColor="#5A6470" android:pathData="M50,33h18v2h-18z M50,51h18v2h-18z M50,69h18v2h-18z" />
+</vector>

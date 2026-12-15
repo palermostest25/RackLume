@@ -61,8 +61,13 @@ func Client(opts TLSOptions, timeout time.Duration) (*http.Client, error) {
 	return &http.Client{
 		Transport: tr,
 		Timeout:   timeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse // never forward credentials to a redirect target
+		// Follow only same-origin redirects (e.g. iLO's /Systems → /Systems/):
+		// credentials are never forwarded to another host or scheme.
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 3 || req.URL.Scheme != via[0].URL.Scheme || req.URL.Host != via[0].URL.Host {
+				return http.ErrUseLastResponse
+			}
+			return nil
 		},
 	}, nil
 }

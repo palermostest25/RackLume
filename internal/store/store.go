@@ -294,7 +294,32 @@ func applyDefaults(st *State) {
 	}
 	if len(st.Boards) == 0 {
 		st.Boards = DefaultBoards()
+		st.Settings.DefaultsRev = DefaultsRev
 	}
+	if st.Settings.DefaultsRev < 2 {
+		// v2 added the rack elevation and services boards.
+		if !hasBoard(st, "rack") {
+			st.Boards = append([]Board{rackBoard()}, st.Boards...)
+		}
+		if !hasBoard(st, "services") {
+			st.Boards = append(st.Boards, servicesBoard())
+		}
+		st.Settings.DefaultsRev = 2
+	}
+	if len(st.Racks) == 0 {
+		st.Racks = []Rack{{ID: "main", Name: "Main rack", Units: 24}}
+	}
+	if st.NameClaims == nil {
+		st.NameClaims = map[string]string{}
+	}
+	// Forget enrollment codes a week after they expire.
+	keep := st.Enrollments[:0]
+	for _, e := range st.Enrollments {
+		if time.Since(e.ExpiresAt) < 7*24*time.Hour || !e.UsedAt.IsZero() && time.Since(e.UsedAt) < 30*24*time.Hour {
+			keep = append(keep, e)
+		}
+	}
+	st.Enrollments = keep
 	if st.Settings.DefaultBoard == "" || !hasBoard(st, st.Settings.DefaultBoard) {
 		st.Settings.DefaultBoard = st.Boards[0].ID
 	}
@@ -331,15 +356,30 @@ func hasBoard(st *State, id string) bool {
 	return false
 }
 
-// DefaultBoards are the out-of-box pages from the handoff's TV layout.
+// DefaultsRev is the current built-in defaults revision.
+const DefaultsRev = 2
+
+var defaultSummary = []string{"online", "alerts", "ambient", "humidity", "hottest", "ups"}
+
+func rackBoard() Board {
+	return Board{ID: "rack", Name: "Rack", Mode: "auto", Layout: "rack", RackID: "main", Summary: defaultSummary, BuiltIn: true}
+}
+
+func servicesBoard() Board {
+	return Board{ID: "services", Name: "Services", Mode: "auto", Filter: BoardFilter{Kinds: []string{"service"}}, Summary: defaultSummary, BuiltIn: true}
+}
+
+// DefaultBoards are the out-of-box pages.
 func DefaultBoards() []Board {
-	sum := []string{"online", "alerts", "ambient", "humidity", "hottest", "ups"}
+	sum := defaultSummary
 	return []Board{
+		rackBoard(),
 		{ID: "overview", Name: "Overview", Mode: "auto", Summary: sum, RotateS: 20, BuiltIn: true},
 		{ID: "servers", Name: "Servers", Mode: "auto", Filter: BoardFilter{Kinds: []string{"server", "bmc"}}, Summary: sum, BuiltIn: true},
 		{ID: "storage", Name: "Storage", Mode: "auto", Filter: BoardFilter{Kinds: []string{"storage"}}, Summary: sum, BuiltIn: true},
 		{ID: "network", Name: "Network", Mode: "auto", Filter: BoardFilter{Kinds: []string{"network"}}, Summary: sum, BuiltIn: true},
 		{ID: "power", Name: "Power & Environment", Mode: "auto", Filter: BoardFilter{Kinds: []string{"ups", "environment"}}, Summary: sum, BuiltIn: true},
+		servicesBoard(),
 		{ID: "alerts", Name: "Alerts", Mode: "auto", Filter: BoardFilter{Problems: true}, Summary: sum, BuiltIn: true},
 	}
 }

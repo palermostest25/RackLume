@@ -28,6 +28,35 @@ jobs:
       - name: Shell — GPU helper syntax
         run: sh -n deploy/agent/racklume-gpu-sensors.sh
 
+  tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # version code = commit count
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Google TV app — build and sign
+        env:
+          TV_KEYSTORE_B64: ${{ secrets.TV_KEYSTORE_B64 }}
+          TV_KEYSTORE_PASS: ${{ secrets.TV_KEYSTORE_PASS }}
+        run: |
+          # Release builds need the long-lived key (Android refuses updates
+          # signed with another); without it, sign with a throwaway key.
+          if [ -n "$TV_KEYSTORE_B64" ]; then
+            echo "$TV_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tv.jks"
+            export KEYSTORE="$RUNNER_TEMP/tv.jks" KEYSTORE_PASS="$TV_KEYSTORE_PASS"
+          else
+            export KEYSTORE="$RUNNER_TEMP/throwaway.jks"
+          fi
+          case "$GITHUB_REF" in refs/tags/v*) export VERSION_NAME="${GITHUB_REF_NAME#v}";; esac
+          android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racklume-tv
+          path: |
+            android/out/racklume-tv.apk
+            android/out/release.json
+
   image:
     needs: test
     if: github.event_name == 'push'

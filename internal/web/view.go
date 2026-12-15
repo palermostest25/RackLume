@@ -13,50 +13,50 @@ import (
 	"github.com/palermostest25/RackLume/internal/engine"
 	"github.com/palermostest25/RackLume/internal/model"
 	"github.com/palermostest25/RackLume/internal/store"
+	"github.com/palermostest25/RackLume/internal/thermal"
 )
 
 // CardDevice is the compact device shape sent to wallboards (a few hundred
 // bytes each). Hidden sensors, facts and aliases stay server-side; the detail
 // endpoint returns everything.
 type CardDevice struct {
-	ID       string            `json:"id"`
-	Name     string            `json:"name"`
-	Kind     model.Kind        `json:"kind"`
-	Subtitle string            `json:"subtitle,omitempty"`
-	Icon     string            `json:"icon,omitempty"`
-	Location string            `json:"location,omitempty"`
-	Status   model.Status      `json:"status"`
-	Reasons  []model.Reason    `json:"reasons,omitempty"`
-	LastSeen time.Time         `json:"lastSeen"`
-	CPU      *float64          `json:"cpu,omitempty"`
-	CPUCount int               `json:"cpuCount,omitempty"`
-	Memory   *model.Usage      `json:"memory,omitempty"`
-	Temps    []model.Sensor    `json:"temps,omitempty"`
-	Primary  string            `json:"primary,omitempty"`
-	GPUs     []model.GPU       `json:"gpus,omitempty"`
-	Volumes  []model.Volume    `json:"volumes,omitempty"`
-	MoreVols int               `json:"moreVolumes,omitempty"`
-	Disks    *DiskSummary      `json:"disks,omitempty"`
-	UPS      *model.UPS        `json:"ups,omitempty"`
-	Network  *model.Network    `json:"network,omitempty"`
-	Fans     *FanSummary       `json:"fans,omitempty"`
-	PowerW   *float64          `json:"powerW,omitempty"`
-	Humidity *float64          `json:"humidity,omitempty"`
-	Guests   *model.GuestCount `json:"guests,omitempty"`
-	UptimeS  float64           `json:"uptimeSec,omitempty"`
-	Demo     bool              `json:"demo,omitempty"`
-	Wide     bool              `json:"wide,omitempty"`
-	Metrics  []string          `json:"metrics,omitempty"`
+	model.Device
+	MoreVols    int                  `json:"moreVolumes,omitempty"`
+	DiskSummary *DiskSummary         `json:"diskSummary,omitempty"`
+	FanSummary  *FanSummary          `json:"fanSummary,omitempty"`
+	PowerW      *float64             `json:"powerW,omitempty"`
+	Humidity    *float64             `json:"humidity,omitempty"`
+	Wide        bool                 `json:"wide,omitempty"`
+	Metrics     []string             `json:"metrics,omitempty"`
+	Spark       map[string][]float64 `json:"spark,omitempty"`
+	MoreGuests  int                  `json:"moreGuests,omitempty"`
+	// GuestDots / AppDots encode every VM+CT / container as one status
+	// character (r running, u unhealthy, p paused, s stopped) so a tile can
+	// draw all of them without shipping the full list.
+	GuestDots string `json:"guestDots,omitempty"`
+	AppDots   string `json:"appDots,omitempty"`
 }
 
-// DiskSummary is the overview's disk line: count, hottest and problems.
+func dotOf(status string) byte {
+	switch status {
+	case "running":
+		return 'r'
+	case "unhealthy", "attention":
+		return 'u'
+	case "paused":
+		return 'p'
+	}
+	return 's'
+}
+
+// DiskSummary condenses physical disks for compact tiles.
 type DiskSummary struct {
 	Count    int      `json:"count"`
 	Hottest  *float64 `json:"hottest,omitempty"`
 	Problems int      `json:"problems"`
 }
 
-// FanSummary summarises fans for the card.
+// FanSummary condenses fans for compact tiles.
 type FanSummary struct {
 	Count int      `json:"count"`
 	Min   *float64 `json:"min,omitempty"`
@@ -64,27 +64,50 @@ type FanSummary struct {
 	Bad   int      `json:"bad"`
 }
 
+const cardGuests = 12
+
 func card(d model.Device, o *store.DeviceOverride, opts store.CardOptions) CardDevice {
-	c := CardDevice{ID: d.ID, Name: d.Name, Kind: d.Kind, Subtitle: d.Subtitle, Icon: d.Icon, Location: d.Location, Status: d.Status, Reasons: d.Reasons,
-		LastSeen: d.LastSeen, CPU: d.CPU, CPUCount: d.CPUCount, Memory: d.Memory, Primary: d.Primary, GPUs: d.GPUs, UPS: d.UPS, Network: d.Network,
-		Guests: d.Guests, UptimeS: d.UptimeS, Demo: d.Demo, Wide: opts.Wide, Metrics: opts.Metrics}
-	if len(c.Reasons) > 4 {
-		c.Reasons = c.Reasons[:4]
-	}
+	c := CardDevice{Device: d, Wide: opts.Wide, Metrics: opts.Metrics}
+	c.Temps = nil
 	for _, s := range d.Temps {
-		if !s.Hidden && s.Role != model.RoleDisk {
+		if !s.Hidden {
 			c.Temps = append(c.Temps, s)
 		}
 	}
-	max := 3
-	if o != nil && o.MaxVolumes > 0 {
-		max = o.MaxVolumes
+	c.Fans, c.Power, c.Other = visible(d.Fans), visible(d.Power), visible(d.Other)
+	if o != nil && o.MaxVolumes > 0 && len(d.Volumes) > o.MaxVolumes {
+		c.Volumes = d.Volumes[:o.MaxVolumes]
+		c.MoreVols = len(d.Volumes) - o.MaxVolumes
 	}
-	if len(d.Volumes) > max {
-		c.Volumes = d.Volumes[:max]
-		c.MoreVols = len(d.Volumes) - max
-	} else {
-		c.Volumes = d.Volumes
+	var gd, ad []byte
+	for _, g := range d.GuestList {
+		if g.Type == "vm" || g.Type == "ct" {
+			gd = append(gd, dotOf(g.Status))
+		} else {
+			ad = append(ad, dotOf(g.Status))
+		}
+	}
+	c.GuestDots, c.AppDots = string(gd), string(ad)
+	if len(c.GuestList) > cardGuests {
+		// Keep every guest that is not simply running (up to 20) so a tile
+		// can name what is down, then the busiest running ones.
+		var odd, run []model.Guest
+		for _, g := range d.GuestList {
+			if g.Status == "running" {
+				run = append(run, g)
+			} else if len(odd) < 20 {
+				odd = append(odd, g)
+			}
+		}
+		keep := odd
+		if n := cardGuests - len(odd); n > 0 {
+			if n > len(run) {
+				n = len(run)
+			}
+			keep = append(keep, run[:n]...)
+		}
+		c.MoreGuests = len(d.GuestList) - len(keep)
+		c.GuestList = keep
 	}
 	if len(d.Disks) > 0 {
 		ds := &DiskSummary{Count: len(d.Disks)}
@@ -97,14 +120,11 @@ func card(d model.Device, o *store.DeviceOverride, opts store.CardOptions) CardD
 				ds.Problems++
 			}
 		}
-		c.Disks = ds
+		c.DiskSummary = ds
 	}
-	if len(d.Fans) > 0 {
+	if len(c.Fans) > 0 {
 		fs := &FanSummary{}
-		for _, f := range d.Fans {
-			if f.Hidden {
-				continue
-			}
+		for _, f := range c.Fans {
 			fs.Count++
 			fs.Unit = f.Unit
 			if !f.Valid || f.Value == nil {
@@ -116,24 +136,32 @@ func card(d model.Device, o *store.DeviceOverride, opts store.CardOptions) CardD
 				fs.Min = &v
 			}
 		}
-		if fs.Count > 0 {
-			c.Fans = fs
-		}
+		c.FanSummary = fs
 	}
 	var pw float64
-	for _, p := range d.Power {
-		if p.Valid && p.Value != nil && !strings.Contains(p.Label, "Memory") && !strings.Contains(p.Label, "CPU package") {
+	for _, p := range c.Power {
+		if p.Valid && p.Value != nil && p.Unit == "W" && !strings.Contains(p.Label, "Memory") && !strings.Contains(p.Label, "CPU") {
 			pw += *p.Value
 			c.PowerW = &pw
 		}
 	}
-	for _, s := range d.Other {
+	for _, s := range c.Other {
 		if s.Role == "humidity" && s.Valid && s.Value != nil {
 			v := *s.Value
 			c.Humidity = &v
 		}
 	}
 	return c
+}
+
+func visible(in []model.Sensor) []model.Sensor {
+	var out []model.Sensor
+	for _, s := range in {
+		if !s.Hidden {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // Summary is the wallboard's top strip.
@@ -149,6 +177,148 @@ type Summary struct {
 	Hottest  *Reading      `json:"hottest,omitempty"`
 	UPS      *UPSReading   `json:"ups,omitempty"`
 	Problems []ProblemItem `json:"problems,omitempty"`
+	// Thermal is one row per device that reports any temperature: the
+	// wallboard's always-visible temperature strip.
+	Thermal []ThermalRow `json:"thermal,omitempty"`
+	WAN     *WANReading  `json:"wan,omitempty"`
+}
+
+// TempPoint is one temperature with the thresholds that colour it.
+type TempPoint struct {
+	Label  string       `json:"label"`
+	Value  float64      `json:"value"`
+	Warn   *float64     `json:"warn,omitempty"`
+	Crit   *float64     `json:"crit,omitempty"`
+	Status model.Status `json:"status"`
+}
+
+// ThermalRow summarises a device's temperatures.
+type ThermalRow struct {
+	DeviceID string       `json:"deviceId"`
+	Name     string       `json:"name"`
+	Kind     model.Kind   `json:"kind"`
+	Status   model.Status `json:"status"`
+	Stale    bool         `json:"stale,omitempty"`
+	CPU      *TempPoint   `json:"cpu,omitempty"`   // hottest CPU/GPU package
+	Disk     *TempPoint   `json:"disk,omitempty"`  // hottest drive
+	Disks    int          `json:"disks,omitempty"` // drives with a reading
+	Air      *TempPoint   `json:"air,omitempty"`   // ambient / inlet / board / device
+}
+
+// WANReading is the Internet connection as seen by the gateway.
+type WANReading struct {
+	DeviceID  string       `json:"deviceId"`
+	Name      string       `json:"name"`
+	State     string       `json:"state"`
+	IP        string       `json:"ip,omitempty"`
+	ISP       string       `json:"isp,omitempty"`
+	LatencyMs *float64     `json:"latencyMs,omitempty"`
+	InBps     *float64     `json:"inBps,omitempty"`
+	OutBps    *float64     `json:"outBps,omitempty"`
+	Clients   *int         `json:"clients,omitempty"`
+	Status    model.Status `json:"status"`
+}
+
+func tempPoint(label string, v float64, warn, crit *float64, st model.Status) *TempPoint {
+	if st == "" {
+		st = model.StatusOK
+		if crit != nil && v >= *crit {
+			st = model.StatusCritical
+		} else if warn != nil && v >= *warn {
+			st = model.StatusWarning
+		}
+	}
+	return &TempPoint{Label: label, Value: v, Warn: warn, Crit: crit, Status: st}
+}
+
+func kindOrder(k model.Kind) int {
+	switch k {
+	case model.KindEnvironment:
+		return 0
+	case model.KindServer:
+		return 1
+	case model.KindStorage:
+		return 2
+	case model.KindBMC:
+		return 3
+	case model.KindNetwork:
+		return 4
+	case model.KindUPS:
+		return 5
+	}
+	return 6
+}
+
+func thermalRows(devs []model.Device) []ThermalRow {
+	var out []ThermalRow
+	for _, d := range devs {
+		r := ThermalRow{DeviceID: d.ID, Name: d.Name, Kind: d.Kind, Status: d.Status, Stale: d.Status == model.StatusStale || d.Status == model.StatusOffline}
+		for _, t := range d.Temps {
+			if t.Hidden || !t.Valid || t.Value == nil {
+				continue
+			}
+			v := *t.Value
+			switch t.Role {
+			case model.RoleCPU, model.RoleGPU:
+				if r.CPU == nil || v > r.CPU.Value {
+					r.CPU = tempPoint(t.Label, v, t.Warn, t.Crit, t.Status)
+				}
+			case model.RoleDisk:
+				// Disk sensors duplicate Disks[] when both exist; handled below.
+			case model.RoleAmbient, model.RoleInlet:
+				if r.Air == nil || v > r.Air.Value || r.Air.Label == "" {
+					r.Air = tempPoint(t.Label, v, t.Warn, t.Crit, t.Status)
+				}
+			default:
+				if r.Air == nil && (t.Role == model.RoleBoard || t.Role == model.RoleChassis || t.Role == model.RoleNetwork || t.Role == model.RoleUPS || t.Role == model.RoleOther) {
+					r.Air = tempPoint(t.Label, v, t.Warn, t.Crit, t.Status)
+				}
+			}
+		}
+		for _, dk := range d.Disks {
+			if dk.Temperature == nil || !thermal.Valid(model.RoleDisk, dk.Temperature) {
+				continue
+			}
+			r.Disks++
+			if r.Disk == nil || *dk.Temperature > r.Disk.Value {
+				w, c := thermal.Defaults(model.RoleDisk, dk.Type)
+				r.Disk = tempPoint(dk.Device, *dk.Temperature, w, c, "")
+			}
+		}
+		if r.Disks == 0 {
+			for _, t := range d.Temps {
+				if t.Role == model.RoleDisk && !t.Hidden && t.Valid && t.Value != nil {
+					r.Disks++
+					if r.Disk == nil || *t.Value > r.Disk.Value {
+						r.Disk = tempPoint(t.Label, *t.Value, t.Warn, t.Crit, t.Status)
+					}
+				}
+			}
+		}
+		if r.CPU != nil || r.Disk != nil || r.Air != nil {
+			out = append(out, r)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return kindOrder(out[i].Kind) < kindOrder(out[j].Kind) })
+	return out
+}
+
+func wanReading(devs []model.Device) *WANReading {
+	for _, d := range devs {
+		if d.Network == nil || d.Network.WAN == "" {
+			continue
+		}
+		n := d.Network
+		st := model.StatusOK
+		if n.WAN != "up" {
+			st = model.StatusCritical
+		}
+		if d.Status == model.StatusStale || d.Status == model.StatusOffline {
+			st = d.Status
+		}
+		return &WANReading{DeviceID: d.ID, Name: d.Name, State: n.WAN, IP: n.WANIP, ISP: n.ISP, LatencyMs: n.LatencyMs, InBps: n.InBps, OutBps: n.OutBps, Clients: n.Clients, Status: st}
+	}
+	return nil
 }
 
 // Reading is one summary value.
@@ -310,6 +480,8 @@ func summarize(devs []model.Device, b store.Board) Summary {
 	if ups != nil && ups.UPS != nil {
 		s.UPS = &UPSReading{Name: ups.Name, Text: ups.UPS.StatusText, Charge: ups.UPS.Charge, Runtime: ups.UPS.RuntimeSec, Status: ups.Status, DeviceID: ups.ID}
 	}
+	s.Thermal = thermalRows(devs)
+	s.WAN = wanReading(devs)
 	return s
 }
 
@@ -381,6 +553,16 @@ type ViewPayload struct {
 	Display  *DisplayInfo   `json:"display,omitempty"`
 	Role     string         `json:"role"`
 	Sources  SourceHealth   `json:"sources"`
+	Rack     *RackView      `json:"rack,omitempty"`
+	Links    []store.Link   `json:"links,omitempty"`
+}
+
+// RackView is a rack elevation with slots resolved to canonical device IDs.
+type RackView struct {
+	ID    string           `json:"id"`
+	Name  string           `json:"name"`
+	Units int              `json:"units"`
+	Slots []store.RackSlot `json:"slots"`
 }
 
 // PublicSettings are the settings wallboards need.
@@ -441,8 +623,22 @@ func (s *Server) buildView(p *principal, boardID string) (*ViewPayload, error) {
 	for _, b := range st.Boards {
 		out.Boards = append(out.Boards, BoardRef{ID: b.ID, Name: b.Name})
 	}
-	for _, d := range boardDevices(*board, v.Devices) {
-		out.Devices = append(out.Devices, card(d, st.Overrides[d.ID], board.Cards[d.ID]))
+	var rv *RackView
+	if board.Layout == "rack" {
+		rv = rackView(st, board.RackID, v)
+	}
+	devs := boardDevices(*board, v.Devices)
+	if rv != nil && board.Mode != "custom" {
+		devs = rackDevices(rv, devs)
+	}
+	for _, d := range devs {
+		c := card(d, st.Overrides[d.ID], board.Cards[d.ID])
+		c.Spark = s.eng.Spark(d.ID, 60)
+		out.Devices = append(out.Devices, c)
+	}
+	out.Rack = rv
+	if p.Role == "admin" {
+		out.Links = st.Links // tool shortcuts are for people at a desk, not TVs
 	}
 	if out.Devices == nil {
 		out.Devices = []CardDevice{}
@@ -461,6 +657,62 @@ func (s *Server) buildView(p *principal, boardID string) (*ViewPayload, error) {
 		}
 	}
 	return out, nil
+}
+
+// rackDevices narrows an automatic rack board to the equipment mounted in
+// the rack, top to bottom. With nothing placed yet it shows everything.
+func rackDevices(rv *RackView, devs []model.Device) []model.Device {
+	slots := append([]store.RackSlot(nil), rv.Slots...)
+	sort.SliceStable(slots, func(i, j int) bool { return slots[i].U > slots[j].U })
+	byID := map[string]model.Device{}
+	for _, d := range devs {
+		byID[d.ID] = d
+	}
+	var out []model.Device
+	seen := map[string]bool{}
+	for _, sl := range slots {
+		if d, ok := byID[sl.DeviceID]; ok && !seen[d.ID] {
+			out = append(out, d)
+			seen[d.ID] = true
+		}
+	}
+	if len(out) == 0 {
+		return devs
+	}
+	return out
+}
+
+func rackView(st *store.State, id string, v *engine.View) *RackView {
+	var rk *store.Rack
+	for i := range st.Racks {
+		if st.Racks[i].ID == id || rk == nil {
+			rk = &st.Racks[i]
+		}
+	}
+	if rk == nil {
+		return nil
+	}
+	rv := &RackView{ID: rk.ID, Name: rk.Name, Units: rk.Units}
+	for _, sl := range rk.Slots {
+		switch {
+		case strings.HasPrefix(sl.DeviceID, "host:"):
+			// Reserved by "Add a server": bind to the device once it reports.
+			want := strings.TrimPrefix(sl.DeviceID, "host:")
+			for _, d := range v.Devices {
+				for _, h := range append([]string{d.Name}, d.Hostnames...) {
+					if strings.EqualFold(h, want) {
+						sl.DeviceID = d.ID
+					}
+				}
+			}
+		case sl.DeviceID != "":
+			if d, ok := v.Lookup(sl.DeviceID); ok {
+				sl.DeviceID = d.ID // follow merges to the canonical device
+			}
+		}
+		rv.Slots = append(rv.Slots, sl)
+	}
+	return rv
 }
 
 func (s *Server) touchDisplay(p *principal, r *http.Request) {

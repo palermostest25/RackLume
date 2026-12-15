@@ -22,6 +22,56 @@ type State struct {
 	Displays      []Display                  `json:"displays"`
 	Notifications Notifications              `json:"notifications"`
 	Sessions      []Session                  `json:"sessions"`
+	Racks         []Rack                     `json:"racks"`
+	Links         []Link                     `json:"links"`
+	Enrollments   []Enrollment               `json:"enrollments,omitempty"`
+	// NameClaims maps a lower-case hostname to the display name chosen when
+	// the host was enrolled with the "add a server" command.
+	NameClaims map[string]string `json:"nameClaims,omitempty"`
+}
+
+// Rack is a physical rack elevation. U positions count from 1 at the bottom.
+type Rack struct {
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	Units int        `json:"units"`
+	Slots []RackSlot `json:"slots"`
+}
+
+// RackSlot places a monitored device (DeviceID) or an unmonitored item
+// (Label only: patch panel, shelf, cable management) in the rack.
+type RackSlot struct {
+	ID       string `json:"id"`
+	DeviceID string `json:"deviceId,omitempty"`
+	Label    string `json:"label,omitempty"`
+	Style    string `json:"style,omitempty"` // server | storage | switch | router | ups | pdu | patch | shelf | blank | other
+	U        int    `json:"u"`
+	Height   int    `json:"height"`
+}
+
+// Link is a labelled shortcut shown in the header and admin (Pulse, Checkmk...).
+type Link struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// Enrollment is a one-time code created by "Add a server". Only the SHA-256
+// of the code is stored; the code is shown once to the admin.
+type Enrollment struct {
+	ID        string    `json:"id"`
+	CodeHash  string    `json:"codeHash"`
+	Name      string    `json:"name"`
+	Hostname  string    `json:"hostname"`
+	Kind      string    `json:"kind"` // server | proxmox | docker | storage
+	Docker    bool      `json:"docker"`
+	RackID    string    `json:"rackId,omitempty"`
+	U         int       `json:"u,omitempty"`
+	Height    int       `json:"height,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	UsedAt    time.Time `json:"usedAt,omitempty"`
+	UsedFrom  string    `json:"usedFrom,omitempty"`
+	Reported  string    `json:"reported,omitempty"` // hostname the script saw
 }
 
 // Admin is the single local administrator. Local login always works, so an
@@ -54,6 +104,12 @@ type Settings struct {
 	OfflineAfterSec int    `json:"offlineAfterSec"` // default 600
 	Clock24h        bool   `json:"clock24h"`
 	PulsePublicURL  string `json:"pulsePublicUrl,omitempty"` // for "Open in Pulse" links
+	// AgentPulseURL is the Pulse URL enrolled hosts report to (defaults to
+	// PulsePublicURL). The agent token itself lives in the secret store.
+	AgentPulseURL string `json:"agentPulseUrl,omitempty"`
+	// DefaultsRev records which built-in defaults have been applied, so new
+	// built-in boards reach existing installs exactly once.
+	DefaultsRev int `json:"defaultsRev,omitempty"`
 }
 
 // Integration is one configured data source. Config is type specific (see
@@ -110,6 +166,8 @@ type Board struct {
 	UPS     string                 `json:"ups,omitempty"`     // deviceID for the UPS tile
 	Cards   map[string]CardOptions `json:"cards,omitempty"`
 	BuiltIn bool                   `json:"builtIn,omitempty"`
+	Layout  string                 `json:"layout,omitempty"` // grid (default) | rack
+	RackID  string                 `json:"rackId,omitempty"`
 }
 
 // BoardFilter selects devices for auto boards.

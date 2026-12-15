@@ -60,10 +60,16 @@ func Compose(in []model.Device, st *store.State, now time.Time) (visible, hidden
 		consumed[i] = true
 	}
 
-	// 3. Overrides, thresholds, final status.
+	// 3. Overrides, thresholds, final status. A name chosen when the host was
+	// enrolled ("Add a server") applies unless the operator renamed it since.
 	for i := range devs {
 		d := &devs[i]
 		o := ov(d)
+		if o == nil || o.Name == "" {
+			if n := claimedName(d, st.NameClaims); n != "" {
+				d.Name = n
+			}
+		}
 		applyOverride(d, o)
 		evaluate(d, o)
 		if consumed[i] {
@@ -161,7 +167,22 @@ func mergeInto(t *model.Device, s model.Device) {
 		}
 		return out
 	}
-	t.Temps = append(t.Temps, pre(s.Temps)...)
+	// A BMC's CPU readings duplicate the operating system's package sensors
+	// (and are often margins, not temperatures): keep them in the detail
+	// view but out of the headline when the host already reports CPUs.
+	srcTemps := pre(s.Temps)
+	hasCPU := false
+	for _, x := range t.Temps {
+		if x.Role == model.RoleCPU && x.Valid {
+			hasCPU = true
+		}
+	}
+	for i := range srcTemps {
+		if hasCPU && srcTemps[i].Role == model.RoleCPU {
+			srcTemps[i].Hidden = true
+		}
+	}
+	t.Temps = append(t.Temps, srcTemps...)
 	t.Fans = append(t.Fans, pre(s.Fans)...)
 	t.Power = append(t.Power, pre(s.Power)...)
 	t.Other = append(t.Other, pre(s.Other)...)
@@ -181,14 +202,11 @@ func mergeInto(t *model.Device, s model.Device) {
 	}
 	t.GPUs = append(t.GPUs, s.GPUs...)
 	t.Volumes = append(t.Volumes, s.Volumes...)
-	t.Disks = append(t.Disks, s.Disks...)
+	t.Disks = mergeDisks(t.Disks, s.Disks)
 	for _, f := range s.Facts {
 		t.Facts = append(t.Facts, model.Fact{Label: s.Name + " · " + f.Label, Value: f.Value})
 	}
-	srcName := s.Name
-	if len(s.Sources) > 0 {
-		srcName = strings.ToUpper(s.Sources[0].Type)
-	}
+	srcName := sourceLabel(s)
 	for _, r := range s.Reasons {
 		r.Text = srcName + ": " + r.Text
 		t.Reasons = append(t.Reasons, r)
@@ -385,7 +403,9 @@ func choosePrimary(d *model.Device, o *store.DeviceOverride) string {
 			if s.Role != role || s.Hidden || !s.Valid || s.Value == nil {
 				continue
 			}
-			if best < 0 || *s.Value > *d.Temps[best].Value {
+			// A package/socket reading beats a single hottest core.
+			core, bestCore := isCore(s), best >= 0 && isCore(d.Temps[best])
+			if best < 0 || (bestCore && !core) || (core == bestCore && *s.Value > *d.Temps[best].Value) {
 				best = i
 			}
 		}
@@ -394,4 +414,71 @@ func choosePrimary(d *model.Device, o *store.DeviceOverride) string {
 		}
 	}
 	return ""
+}
+
+func claimedName(d *model.Device, claims map[string]string) string {
+	if len(claims) == 0 {
+		return ""
+	}
+	for _, h := range append([]string{d.Name}, d.Hostnames...) {
+		if n := claims[strings.ToLower(h)]; n != "" {
+			return n
+		}
+	}
+	return ""
+}
+
+// mergeDisks folds src disks into dst, matching by serial then device name,
+// so a second source (e.g. TrueNAS's own API) fills in readings the primary
+// one lacks instead of listing every drive twice.
+func mergeDisks(dst, src []model.Disk) []model.Disk {
+	for _, sd := range src {
+		match := -1
+		for i, td := range dst {
+			if (sd.Serial != "" && strings.EqualFold(td.Serial, sd.Serial)) || (sd.Device != "" && strings.EqualFold(strings.TrimPrefix(td.Device, "/dev/"), strings.TrimPrefix(sd.Device, "/dev/"))) {
+				match = i
+				break
+			}
+		}
+		if match < 0 {
+			dst = append(dst, sd)
+			continue
+		}
+		td := &dst[match]
+		if td.Temperature == nil || *td.Temperature <= 0 {
+			td.Temperature = sd.Temperature
+		}
+		if td.Model == "" {
+			td.Model = sd.Model
+		}
+		if td.Pool == "" {
+			td.Pool = sd.Pool
+		}
+		td.Status = model.Worst(td.Status, sd.Status)
+		td.Notes = append(td.Notes, sd.Notes...)
+	}
+	return dst
+}
+
+func isCore(s model.Sensor) bool {
+	l := strings.ToLower(s.Label)
+	return strings.Contains(l, "core") && !strings.Contains(l, "package")
+}
+
+// sourceLabel names a merged source in reasons: the BMC/appliance name the
+// operator gave it ("HPE iLO"), else its type.
+func sourceLabel(s model.Device) string {
+	if len(s.Sources) > 0 {
+		switch s.Sources[0].Type {
+		case "redfish":
+			if s.Name != "" && !strings.Contains(s.Name, ":") {
+				return s.Name
+			}
+			return "BMC"
+		case "truenas":
+			return "TrueNAS"
+		}
+		return strings.ToUpper(s.Sources[0].Type)
+	}
+	return s.Name
 }

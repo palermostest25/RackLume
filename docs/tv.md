@@ -2,6 +2,32 @@
 
 Any TV or kiosk browser that can open a web page works. RackLume scales its layout to the screen: 720p, 1080p and 4K all show the same grid. The fonts are readable from about 3 m away on a 50″ TV.
 
+## Google TV / Android TV app (recommended)
+
+RackLume ships a small native app for Google TV and Android TV (`android/` in this repo, about 50 KB). It is a full-screen shell around the wall that:
+
+- finds the RackLume server on the TV's network by itself, or takes a typed address;
+- keeps the screen on and hides the system bars;
+- comes back by itself after the TV restarts or wakes from standby;
+- sends **Back** to the page first (close details, drop the highlight); Back on the bare wall opens a menu: reload, change server, start automatically on/off, check for updates;
+- recovers from network loss and WebView crashes without anyone touching it;
+- offers new versions published on your server, and doubles as an optional screensaver.
+
+### Install
+
+1. On the TV, install **Downloader** (by AFTVnews) from the Play Store. Allow it to install unknown apps (Settings → Apps → Security & restrictions).
+2. In Downloader, open `http://<racklume-host>:<port>/tv` and install the APK. The page also shows these steps.
+3. Open **RackLume** from the Apps row and pick the server. Approve the pairing code under **Administration → Displays**.
+4. When asked, allow **Display over other apps**. Android only lets an app come to the front by itself (after boot or wake) with that permission. Some Google TV builds hide the screen; then grant it once over ADB: `adb shell appops set app.racklume.tv SYSTEM_ALERT_WINDOW allow`.
+
+If the TV still switches the panel off after a few hours, set **Settings → System → Energy → Turn off display** to **Never**.
+
+### Build and publish
+
+`android/build.sh` needs only a JDK and the Android SDK (one platform and build-tools; no Gradle). It writes `android/out/racklume-tv.apk` and `release.json`. Copy both into `<data dir>/tv/` (for the compose setup, `./data/racklume/tv/`). The server then serves the APK at `/tv` and the app finds updates at `/api/tv/latest`.
+
+The first build creates a signing key in `~/.config/racklume/` (override with `KEYSTORE`/`KEYSTORE_PASS`). **Back it up:** Android refuses an update signed with a different key, so losing it means uninstalling and reinstalling on every TV. CI builds the APK too and signs it with the `TV_KEYSTORE_B64` / `TV_KEYSTORE_PASS` secrets when they are set.
+
 ## Pairing (all devices)
 
 1. Open `http://<racklume-host>:8080` on the TV.
@@ -21,6 +47,7 @@ On a trusted, isolated LAN you can skip pairing altogether by enabling **Setting
 | Back / Return / Esc | Close the detail view. |
 | Play/Pause | Pause or resume auto-rotation. |
 | Channel ± / Page Up/Down | Previous/next page. |
+| 1–9 | Jump to board 1–9. |
 
 The first arrow press only shows the highlight; it doesn't move it. Auto-rotation pauses for 30 seconds after any key press and while the detail view is open.
 
@@ -32,7 +59,7 @@ From **Administration → Displays** you can also, remotely:
 
 If the display is offline, it applies the command when it reconnects.
 
-## Fully Kiosk Browser (recommended for Android TV boxes)
+## Fully Kiosk Browser
 
 1. Set the **Start URL** to `http://<racklume-host>:8080/`.
 2. Enable **Keep screen on**, plus **Autostart on boot** (Device Management).
@@ -53,7 +80,7 @@ RackLume confirms each result by reading `deviceInfo` back from the device; it d
 | Platform | Notes |
 |---|---|
 | Samsung Tizen / LG webOS | The built-in browser works. The D-pad and Back key are supported. Disable the TV's screensaver or "eco" sleep. |
-| Google TV / Android TV | Use Fully Kiosk or "TV Bro". The stock Chrome on Android TV is limited. |
+| Google TV / Android TV | Use the RackLume app above. Fully Kiosk also works. |
 | Chromecast (casting a tab) | Works, but it is not interactive. Use a board with auto-rotation. |
 | Raspberry Pi / mini PC | Run `chromium --kiosk --noerrdialogs --disable-session-crashed-bubble http://<host>:8080/`. |
 

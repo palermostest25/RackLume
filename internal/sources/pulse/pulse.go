@@ -145,7 +145,7 @@ func (a *Adapter) Poll(ctx context.Context) ([]model.Device, error) {
 	if err != nil {
 		return nil, err
 	}
-	guests, err := a.list(ctx, "vm,system-container")
+	guests, err := a.list(ctx, "vm,system-container,app-container")
 	if err != nil {
 		return nil, err
 	}

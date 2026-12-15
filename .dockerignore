@@ -11,3 +11,4 @@ deploy
 data
 secrets
 .env
+android

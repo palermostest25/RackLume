@@ -11,15 +11,20 @@ import { Devices } from './Devices';
 import { Boards } from './Boards';
 import { Displays } from './Displays';
 import { SettingsPage, NotificationsPage } from './Settings';
+import { AddServer, LinksEditor, RackEditor, TVApp } from './Setup';
 
 const PAGES = [
-  { path: '/admin', label: 'Overview', icon: 'home' },
-  { path: '/admin/integrations', label: 'Integrations', icon: 'plug' },
-  { path: '/admin/devices', label: 'Devices', icon: 'server' },
-  { path: '/admin/boards', label: 'Boards', icon: 'grid' },
-  { path: '/admin/displays', label: 'Displays', icon: 'tv' },
-  { path: '/admin/notifications', label: 'Notifications', icon: 'bell' },
-  { path: '/admin/settings', label: 'Settings', icon: 'settings' },
+  { path: '/admin', label: 'Overview', icon: 'home', sect: '' },
+  { path: '/admin/add', label: 'Add a server', icon: 'plus', sect: 'Monitor' },
+  { path: '/admin/integrations', label: 'Integrations', icon: 'plug', sect: '' },
+  { path: '/admin/devices', label: 'Devices', icon: 'server', sect: '' },
+  { path: '/admin/rack', label: 'Rack', icon: 'rack', sect: 'Show' },
+  { path: '/admin/boards', label: 'Boards', icon: 'grid', sect: '' },
+  { path: '/admin/displays', label: 'Displays', icon: 'tv', sect: '' },
+  { path: '/admin/tv', label: 'Google TV app', icon: 'tv', sect: '' },
+  { path: '/admin/links', label: 'Links', icon: 'link', sect: 'System' },
+  { path: '/admin/notifications', label: 'Notifications', icon: 'bell', sect: '' },
+  { path: '/admin/settings', label: 'Settings', icon: 'settings', sect: '' },
 ];
 
 export function Admin({ session, onLogout }: { session: Session; onLogout: () => void }) {
@@ -39,7 +44,7 @@ export function Admin({ session, onLogout }: { session: Session; onLogout: () =>
     <div class="adm">
       <nav class="adm-side" aria-label="Administration">
         <Brand />
-        {PAGES.map(p => <a key={p.path} href={p.path} class={p === page ? 'on' : ''} onClick={go(p.path)}><Icon name={p.icon} />{p.label}</a>)}
+        {PAGES.map(p => [p.sect && <span class="sect" key={p.sect}>{p.sect}</span>, <a key={p.path} href={p.path} class={p === page ? 'on' : ''} onClick={go(p.path)}><Icon name={p.icon} />{p.label}</a>])}
         <span class="spacer" />
         <a href="/" onClick={go('/')}><Icon name="tv" />Open wallboard</a>
         <a href="#" onClick={e => { e.preventDefault(); logout(); }}><Icon name="left" />Sign out</a>
@@ -53,6 +58,10 @@ export function Admin({ session, onLogout }: { session: Session; onLogout: () =>
         {page.path === '/admin/displays' && <Displays />}
         {page.path === '/admin/notifications' && <NotificationsPage />}
         {page.path === '/admin/settings' && <SettingsPage />}
+        {page.path === '/admin/add' && <AddServer />}
+        {page.path === '/admin/rack' && <RackEditor />}
+        {page.path === '/admin/links' && <LinksEditor />}
+        {page.path === '/admin/tv' && <TVApp />}
       </main>
     </div>
   );
@@ -75,9 +84,9 @@ function Overview() {
       {(st.pendingPairs?.length ?? 0) > 0 && <div class="msg info">{st.pendingPairs!.length} display(s) waiting to be paired. <a href="/admin/displays" onClick={go('/admin/displays')}>Review</a></div>}
       {failing.map(i => <div class="msg err" key={i.id}>{i.name}: {i.status!.lastError}</div>)}
       <div class="form-grid" style={{ gap: '1rem' }}>
-        <div class="box"><div class="muted">Devices</div><div style={{ fontSize: '2rem', fontWeight: 700 }} class="num">{devs.length}</div><div class="muted">{problems.length} need attention</div></div>
-        <div class="box"><div class="muted">Integrations</div><div style={{ fontSize: '2rem', fontWeight: 700 }} class="num">{ints.filter(i => i.enabled).length}</div><div class="muted">{failing.length} failing</div></div>
-        <div class="box"><div class="muted">Displays</div><div style={{ fontSize: '2rem', fontWeight: 700 }} class="num">{displays.length}</div><div class="muted">{displays.filter(d => d.online).length} connected</div></div>
+        <div class="box"><div class="muted">Devices</div><div class="stat">{devs.length}</div><div class="muted">{problems.length} need attention</div></div>
+        <div class="box"><div class="muted">Integrations</div><div class="stat">{ints.filter(i => i.enabled).length}</div><div class="muted">{failing.length} failing</div></div>
+        <div class="box"><div class="muted">Displays</div><div class="stat">{displays.length}</div><div class="muted">{displays.filter(d => d.online).length} connected</div></div>
       </div>
       <h2>Needs attention</h2>
       {problems.length === 0 ? <div class="msg ok">All devices healthy.</div> : (
@@ -86,12 +95,16 @@ function Overview() {
             <td>{(d.device.reasons ?? []).map(r => r.text).join('; ')}</td><td>{age(d.device.lastSeen)}</td></tr>)}
         </tbody></table></div>
       )}
+      {(st.links?.length ?? 0) > 0 && (<>
+        <h2>Tools</h2>
+        <div class="btns">{st.links!.map(l => <a key={l.url} class="btn" href={l.url} target="_blank" rel="noreferrer"><Icon name="external" />{l.label}</a>)}</div>
+      </>)}
       <h2>Getting started</h2>
-      <ol class="muted" style={{ lineHeight: 1.8 }}>
-        <li>Connect Pulse (set <span class="kbd">RACKLUME_PULSE_URL</span>/token in compose, or add it under <a href="/admin/integrations" onClick={go('/admin/integrations')}>Integrations</a>), then install Pulse agents on your hosts.</li>
-        <li>Add NUT, SNMP, Redfish or HTTP sensors for UPSes, switches, BMCs and rack temperature.</li>
-        <li>Tidy up names, hidden sensors and merges under <a href="/admin/devices" onClick={go('/admin/devices')}>Devices</a>.</li>
-        <li>Open RackLume on the TV and approve its pairing code under <a href="/admin/displays" onClick={go('/admin/displays')}>Displays</a>.</li>
+      <ol class="steps">
+        <li><a href="/admin/add" onClick={go('/admin/add')}>Add a server</a>: one command per machine installs the Pulse agent (temperatures, disks, VMs, Docker).</li>
+        <li>Under <a href="/admin/integrations" onClick={go('/admin/integrations')}>Integrations</a>, connect the rest: UPS (NUT), BMC (Redfish/iLO), TrueNAS, UniFi, Checkmk, web service checks.</li>
+        <li>Draw your <a href="/admin/rack" onClick={go('/admin/rack')}>rack</a>, and merge duplicates (e.g. a BMC into its server) under <a href="/admin/devices" onClick={go('/admin/devices')}>Devices</a>.</li>
+        <li>Install the <a href="/admin/tv" onClick={go('/admin/tv')}>Google TV app</a> and approve its pairing code under <a href="/admin/displays" onClick={go('/admin/displays')}>Displays</a>.</li>
       </ol>
     </>
   );

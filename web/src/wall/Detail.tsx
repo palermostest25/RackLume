@@ -1,60 +1,102 @@
 // SPDX-License-Identifier: MIT
+// Full-screen device detail. Opens with OK on a tile; Back closes it; the
+// D-pad scrolls. Everything the device reports is here.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import type { Device, Sensor } from '../types';
+import type { Check, Device, Guest, Sensor } from '../types';
 import { Icon, kindIcon } from '../icons';
-import { age, bits, bytes, duration, pct, temp, tempUnit } from '../format';
-import { Bar, Pill } from './Card';
+import { age, bits, bytes, duration, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
+import { Bays, Meter, Ports, Scale, Spark, T, Tag } from './bits';
 
+interface Point { t: number; temp?: number; cpu?: number; mem?: number; powerW?: number; netBps?: number; latencyMs?: number; load?: number; ambient?: number; disk?: number }
 interface DetailResp {
   device: Device;
-  history: { t: number; temp?: number; cpu?: number; mem?: number }[];
+  history: Point[];
   sources: { integration: string; type: string; detail?: string; lastSeen: string }[];
   link?: string;
 }
 
-function Spark({ pts, label, fmt }: { pts: (number | undefined)[]; label: string; fmt: (v: number) => string }) {
+function Trend({ pts, label, fmt, color }: { pts: (number | undefined)[]; label: string; fmt: (v: number) => string; color: string }) {
   const vals = pts.filter((v): v is number => v !== undefined);
-  if (vals.length < 2) return <div class="note">{label}: collecting history…</div>;
+  if (vals.length < 3) return null;
   const min = Math.min(...vals), max = Math.max(...vals);
-  const span = max - min || 1;
-  const n = pts.length - 1;
-  let d = '';
-  pts.forEach((v, i) => {
-    if (v === undefined) return;
-    const x = (i / n) * 100, y = 38 - ((v - min) / span) * 34;
-    d += `${d ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
-  });
   return (
-    <div>
-      <div class="row"><span>{label}</span><span class="num">{fmt(vals[vals.length - 1])} <span class="muted">(min {fmt(min)}, max {fmt(max)})</span></span></div>
-      <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-label={`${label} history`}>
-        <path class="area" d={`${d}L100,40L0,40Z`} />
-        <path class="line" d={d} />
-      </svg>
+    <div class="trend">
+      <div class="trend-head"><span>{label}</span><b class="num">{fmt(vals[vals.length - 1])}</b><span class="muted num">{fmt(min)} – {fmt(max)}</span></div>
+      <Spark data={vals} color={color} />
     </div>
   );
 }
 
-function SensorRows({ list, unit, showAll, unitLabel }: { list: Sensor[]; unit: 'C' | 'F'; showAll: boolean; unitLabel?: string }) {
+function SensorList({ list, unit, showAll }: { list: Sensor[]; unit: Unit; showAll: boolean }) {
   const rows = list.filter(s => showAll || !s.hidden);
   return (
-    <div class="rows">
-      {rows.map(s => (
-        <div key={s.id} class={`row ${s.hidden ? 'dim' : ''}`}>
-          <span>{s.label}{s.status && s.status !== 'ok' && s.status !== 'unknown' ? <span class={`st-${s.status}`}> · {s.status}</span> : null}</span>
-          <span class="num">
-            {!s.valid || s.value === undefined ? <span class="muted">unavailable</span>
-              : s.unit === 'C' ? `${temp(s.value, unit)}${tempUnit(unit)}` : `${Math.round(s.value * 10) / 10} ${unitLabel ?? s.unit}`}
-            {s.unit === 'C' && s.crit !== undefined && <span class="muted"> / {temp(s.crit, unit)}</span>}
-          </span>
+    <div class="slist">
+      {rows.map(s => {
+        const isT = s.unit === 'C';
+        const [dw, dc] = tempDefaults(s.role);
+        return (
+          <div key={s.id} class={`srow ${s.hidden ? 'dim' : ''}`}>
+            <span class="srow-k">{s.label}</span>
+            {isT && s.valid && s.value !== undefined ? <Scale value={s.value} warn={s.warn ?? dw} crit={s.crit ?? dc} /> : <span />}
+            <span class="srow-v num">
+              {!s.valid || s.value === undefined ? <span class="muted">n/a</span>
+                : isT ? <T v={s.value} role={s.role} warn={s.warn} crit={s.crit} unit={unit} />
+                  : `${Math.round(s.value * 10) / 10} ${s.unit === 'RPM' ? 'rpm' : s.unit}`}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function GuestTable({ list }: { list: Guest[] }) {
+  return (
+    <div class="gtable">
+      {list.map(g => (
+        <div key={g.id} class={`grow g-${g.status}`}>
+          <i class="g-led" />
+          <span class="g-type">{g.type === 'docker' || g.type === 'app' ? 'app' : g.type}</span>
+          <span class="g-name">{g.name}</span>
+          {g.status !== 'running' || g.detail
+            ? <span class="g-why" title={g.detail || g.status}>{g.detail || g.status}</span>
+            : <>
+              <span class="g-v num">{g.cpu !== undefined ? pct(g.cpu) : ''}</span>
+              <span class="g-v num">{g.memUsed ? bytes(g.memUsed) : ''}</span>
+            </>}
         </div>
       ))}
     </div>
   );
 }
 
-export function Detail({ id, unit, onClose }: { id: string; unit: 'C' | 'F'; onClose: () => void }) {
+function CheckTable({ list }: { list: Check[] }) {
+  const groups = new Map<string, Check[]>();
+  for (const c of list) {
+    const g = c.group || 'Checks';
+    groups.set(g, [...(groups.get(g) ?? []), c]);
+  }
+  return (
+    <>
+      {[...groups.entries()].map(([g, cs]) => (
+        <div key={g} class="cgroup">
+          <div class="cgroup-h">{g}</div>
+          {cs.map(c => (
+            <div key={c.id} class={`crow ${c.status}`}>
+              <Tag status={c.status} short />
+              <span class="crow-n">{c.name}</span>
+              <span class="crow-t">{c.text}</span>
+              <span class="num muted">{c.latencyMs !== undefined ? ms(c.latencyMs) : ''}{c.certDays !== undefined ? ` · cert ${Math.floor(c.certDays)}d` : ''}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose: () => void }) {
   const [data, setData] = useState<DetailResp | null>(null);
   const [err, setErr] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -69,15 +111,16 @@ export function Detail({ id, unit, onClose }: { id: string; unit: 'C' | 'F'; onC
     return () => { alive = false; clearInterval(t); };
   }, [id]);
 
-  useEffect(() => { closeBtn.current?.focus(); }, []);
+  useEffect(() => { closeBtn.current?.focus({ preventScroll: true }); }, []);
 
-  // D-pad: up/down scroll the panel; OK toggles all sensors; Back closes (handled by parent via history).
+  // D-pad: up/down scroll; left/right are swallowed so the board underneath
+  // does not move; OK toggles hidden sensors.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = body.current;
       if (!el) return;
-      if (e.key === 'ArrowDown') { el.scrollBy({ top: el.clientHeight * 0.6 }); e.preventDefault(); e.stopPropagation(); }
-      else if (e.key === 'ArrowUp') { el.scrollBy({ top: -el.clientHeight * 0.6 }); e.preventDefault(); e.stopPropagation(); }
+      if (e.key === 'ArrowDown') { el.scrollBy({ top: el.clientHeight * 0.6, behavior: 'smooth' }); e.preventDefault(); e.stopPropagation(); }
+      else if (e.key === 'ArrowUp') { el.scrollBy({ top: -el.clientHeight * 0.6, behavior: 'smooth' }); e.preventDefault(); e.stopPropagation(); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); }
     };
     addEventListener('keydown', onKey, true);
@@ -86,122 +129,129 @@ export function Detail({ id, unit, onClose }: { id: string; unit: 'C' | 'F'; onC
 
   const d = data?.device;
   const hidden = d ? [...(d.temps ?? []), ...(d.fans ?? [])].filter(s => s.hidden).length : 0;
+  const h = data?.history ?? [];
+  const links = [...(d?.links ?? []), ...(d?.link ? [{ label: 'Open source UI', url: d.link }] : []), ...(data?.link ? [{ label: 'History in Pulse', url: data.link }] : [])];
+  const guests = (d?.guestList ?? []).filter(g => g.type === 'vm' || g.type === 'ct');
+  const apps = (d?.guestList ?? []).filter(g => g.type !== 'vm' && g.type !== 'ct');
   return (
     <div class="overlay" role="dialog" aria-modal="true" aria-label={d ? `${d.name} details` : 'Device details'} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div class="detail">
-        <div class="detail-head">
-          {d && <Icon name={kindIcon(d.kind, d.icon)} size="2rem" />}
-          <div>
+      <div class={`detail s-${d?.status ?? 'unknown'}`}>
+        <header class="detail-head">
+          {d && <Icon name={kindIcon(d.kind, d.icon)} class="detail-icon" />}
+          <div class="detail-title">
             <h2>{d?.name ?? 'Loading…'}</h2>
-            {d && <div class="muted">{[d.subtitle, d.location, `updated ${age(d.lastSeen)}`].filter(Boolean).join(' · ')}</div>}
+            {d && <div class="muted">{[d.subtitle, d.location, d.uptimeSec ? `up ${duration(d.uptimeSec)}` : '', `updated ${age(d.lastSeen)}`].filter(Boolean).join('  ·  ')}</div>}
           </div>
-          {d && <Pill status={d.status} />}
+          {d && <Tag status={d.status} />}
           {d?.demo && <span class="demo-badge">DEMO</span>}
-          {hidden > 0 && <button class="btn" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide extra sensors' : `Show all sensors (+${hidden})`}</button>}
+          {hidden > 0 && <button class="btn" onClick={() => setShowAll(!showAll)}>{showAll ? 'Hide extra sensors' : `All sensors (+${hidden})`}</button>}
           <button ref={closeBtn} class="btn btn-close" onClick={onClose} aria-label="Close details"><Icon name="close" /> Back</button>
-        </div>
+        </header>
         <div class="detail-body" ref={body}>
           {err && <div class="msg err">{err}</div>}
           {d && (
-            <>
+            <div class="panels">
               {(d.reasons?.length ?? 0) > 0 && (
-                <div class="panel"><h3>Attention</h3>
-                  <ul class="reasons">{d.reasons!.map((r, i) => <li key={i}><Icon name={r.severity === 'critical' ? 'critical' : r.severity === 'warning' ? 'warning' : 'unknown'} class={`st-${r.severity === 'info' ? 'unknown' : r.severity}`} />{r.text}</li>)}</ul>
-                </div>
+                <section class="panel attention"><h3>Needs attention</h3>
+                  <ul class="reasons">{d.reasons!.map((r, i) => <li key={i} class={r.severity}><Icon name={r.severity === 'critical' ? 'critical' : r.severity === 'warning' ? 'warning' : 'unknown'} />{r.text}</li>)}</ul>
+                </section>
+              )}
+              {(d.temps?.length ?? 0) > 0 && <section class="panel"><h3><Icon name="thermometer" />Temperatures</h3><SensorList list={d.temps!} unit={unit} showAll={showAll} /></section>}
+              {h.length > 2 && (
+                <section class="panel"><h3><Icon name="clock" />Last {Math.round((h[h.length - 1].t - h[0].t) / 60)} minutes</h3>
+                  <Trend pts={h.map(p => p.temp)} label="Main temperature" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--warn)" />
+                  <Trend pts={h.map(p => p.disk)} label="Hottest drive" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--accent-2)" />
+                  <Trend pts={h.map(p => p.ambient)} label="Air" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--accent)" />
+                  <Trend pts={h.map(p => p.cpu)} label="CPU" fmt={v => pct(v)} color="var(--accent)" />
+                  <Trend pts={h.map(p => p.mem)} label="Memory" fmt={v => pct(v)} color="var(--accent-2)" />
+                  <Trend pts={h.map(p => p.latencyMs)} label="Latency" fmt={v => ms(v)} color="var(--accent)" />
+                  <Trend pts={h.map(p => p.netBps)} label="Traffic" fmt={v => bits(v)} color="var(--accent-2)" />
+                  <Trend pts={h.map(p => p.load)} label="UPS load" fmt={v => pct(v)} color="var(--warn)" />
+                  <Trend pts={h.map(p => p.powerW)} label="Power" fmt={v => `${Math.round(v)} W`} color="var(--warn)" />
+                </section>
               )}
               {(d.cpu !== undefined || d.memory) && (
-                <div class="panel"><h3>Utilisation</h3>
-                  <div class="metrics">
-                    {d.cpu !== undefined && <Bar label={`CPU${d.cpuCount ? ` (${d.cpuCount})` : ''}`} p={d.cpu} />}
-                    {d.memory && <Bar label="RAM" p={d.memory.percent} warn={90} crit={97} value={`${bytes(d.memory.used)} / ${bytes(d.memory.total)}`} />}
-                    {d.swap && <Bar label="Swap" p={d.swap.percent} warn={101} crit={101} />}
-                  </div>
-                  {d.guests && <div class="note" style={{ marginTop: '.5rem' }}>{d.guests.running} of {d.guests.total} VMs/containers running</div>}
-                </div>
-              )}
-              {data!.history.length > 1 && (
-                <div class="panel"><h3>Last 2 hours</h3>
-                  <Spark pts={data!.history.map(p => p.temp)} label="Primary temperature" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} />
-                  <Spark pts={data!.history.map(p => p.cpu)} label="CPU" fmt={v => pct(v)} />
-                  <Spark pts={data!.history.map(p => p.mem)} label="Memory" fmt={v => pct(v)} />
-                </div>
-              )}
-              {(d.temps?.length ?? 0) > 0 && <div class="panel"><h3>Temperatures</h3><SensorRows list={d.temps!} unit={unit} showAll={showAll} /></div>}
-              {(d.gpus?.length ?? 0) > 0 && (
-                <div class="panel"><h3><Icon name="gpu" />GPUs</h3>
-                  {d.gpus!.map(g => (
-                    <div key={g.id} class="rows" style={{ marginBottom: '.6rem' }}>
-                      <div class="row"><span><b>{g.name}</b></span><span class="num">{g.temperature !== undefined ? `${temp(g.temperature, unit)}${tempUnit(unit)}` : 'temp n/a'}</span></div>
-                      {g.hotspot !== undefined && <div class="row"><span>Hotspot</span><span class="num">{temp(g.hotspot, unit)}{tempUnit(unit)}</span></div>}
-                      {g.utilization !== undefined && <Bar label="Load" p={g.utilization} />}
-                      {g.memory && <Bar label="VRAM" p={g.memory.percent} value={`${bytes(g.memory.used)} / ${bytes(g.memory.total)}`} />}
-                      {g.powerW !== undefined && <div class="row"><span>Power</span><span class="num">{Math.round(g.powerW)} W</span></div>}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {(d.volumes?.length ?? 0) > 0 && (
-                <div class="panel"><h3><Icon name="storage" />Storage</h3>
-                  <div class="metrics">
-                    {d.volumes!.map(v => (
-                      <div key={v.id}>
-                        <Bar label={v.name} p={v.usage?.percent} warn={90} crit={97} value={v.usage ? `${bytes(v.usage.used)} / ${bytes(v.usage.total)}` : '—'} />
-                        <div class="note">{[v.kind.toUpperCase(), v.health, v.shared ? 'shared' : '', ...(v.notes ?? [])].filter(Boolean).join(' · ')}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <section class="panel"><h3><Icon name="cpu" />Utilisation</h3>
+                  {d.cpu !== undefined && <Meter label={`CPU${d.cpuCount ? ` ×${d.cpuCount}` : ''}`} p={d.cpu} />}
+                  {d.memory && <Meter label="RAM" p={d.memory.percent} warn={90} crit={97} value={`${bytes(d.memory.used)} / ${bytes(d.memory.total)}`} />}
+                  {d.swap && d.swap.total > 0 && <Meter label="Swap" p={d.swap.percent} warn={80} crit={95} value={`${bytes(d.swap.used)} / ${bytes(d.swap.total)}`} />}
+                </section>
               )}
               {(d.disks?.length ?? 0) > 0 && (
-                <div class="panel"><h3>Drives</h3>
-                  <div class="rows">
+                <section class="panel wide"><h3><Icon name="disk" />Drives</h3>
+                  <Bays disks={d.disks!} unit={unit} max={48} />
+                  <div class="dtable">
                     {d.disks!.map(k => (
-                      <div key={k.id}>
-                        <div class="row"><span><b>{k.device}</b> {k.model} {k.sizeBytes ? <span class="muted">· {bytes(k.sizeBytes)}</span> : null}</span>
-                          <span class={`num st-${k.status}`}>{k.temperature !== undefined ? `${temp(k.temperature, unit)}${tempUnit(unit)}` : 'temp n/a'} · {k.health || 'health n/a'}</span></div>
-                        {(k.notes?.length ?? 0) > 0 && <div class="note">{k.notes!.join(' · ')}</div>}
+                      <div key={k.id} class={`drow ${k.status}`}>
+                        <span class="num">{k.device}</span>
+                        <span>{k.model}{k.serial ? <span class="muted"> · {k.serial}</span> : null}</span>
+                        <span class="num muted">{k.sizeBytes ? bytes(k.sizeBytes) : ''}</span>
+                        <span class="num">{k.temperature !== undefined ? <T v={k.temperature} role="disk" diskType={k.type} unit={unit} /> : <span class="muted">—</span>}</span>
+                        <span class={`st-${k.status}`}>{k.health || ''}{k.notes?.length ? ` · ${k.notes.join('; ')}` : ''}</span>
                       </div>
                     ))}
                   </div>
-                </div>
+                </section>
+              )}
+              {(d.volumes?.length ?? 0) > 0 && (
+                <section class="panel"><h3><Icon name="storage" />Storage</h3>
+                  {d.volumes!.map(v => (
+                    <div key={v.id} class="vol">
+                      <Meter label={v.name} p={v.usage?.percent} warn={85} crit={95} value={v.usage ? `${bytes(v.usage.used)} / ${bytes(v.usage.total)}` : '—'} />
+                      <div class="note">{[v.kind.toUpperCase(), v.health, v.shared ? 'shared' : '', ...(v.notes ?? [])].filter(Boolean).join(' · ')}</div>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {apps.length > 0 && <section class="panel"><h3><Icon name="container" />Containers ({apps.filter(a => a.status === 'running').length}/{apps.length} running)</h3><GuestTable list={apps} /></section>}
+              {guests.length > 0 && <section class="panel"><h3><Icon name="vm" />VMs & containers ({guests.filter(a => a.status === 'running').length}/{guests.length} running)</h3><GuestTable list={guests} /></section>}
+              {(d.checks?.length ?? 0) > 0 && <section class="panel wide"><h3><Icon name="service" />Checks</h3><CheckTable list={d.checks!} /></section>}
+              {(d.gpus?.length ?? 0) > 0 && (
+                <section class="panel"><h3><Icon name="gpu" />GPUs</h3>
+                  {d.gpus!.map(g => (
+                    <div key={g.id} class="vol">
+                      <div class="kv"><span>{g.name}</span><b><T v={g.temperature} role="gpu" unit={unit} />{g.hotspot !== undefined ? <> · hotspot <T v={g.hotspot} role="gpu" unit={unit} /></> : null}</b></div>
+                      {g.utilization !== undefined && <Meter label="Load" p={g.utilization} />}
+                      {g.memory && <Meter label="VRAM" p={g.memory.percent} value={`${bytes(g.memory.used)} / ${bytes(g.memory.total)}`} />}
+                    </div>
+                  ))}
+                </section>
               )}
               {d.ups && (
-                <div class="panel"><h3><Icon name="ups" />UPS</h3>
-                  <div class="rows">
-                    <div class="row"><span>Status</span><span>{d.ups.statusText}</span></div>
-                    <div class="row"><span>Charge</span><span class="num">{pct(d.ups.charge)}</span></div>
-                    <div class="row"><span>Runtime</span><span class="num">{d.ups.runtimeSec !== undefined ? duration(d.ups.runtimeSec) : 'not reported'}</span></div>
-                    <div class="row"><span>Load</span><span class="num">{pct(d.ups.loadPercent)}</span></div>
-                    <div class="row"><span>Input / output</span><span class="num">{d.ups.inputV ?? '—'} V / {d.ups.outputV ?? '—'} V</span></div>
-                  </div>
-                </div>
+                <section class="panel"><h3><Icon name="ups" />UPS</h3>
+                  <div class="kv"><span>Status</span><b>{d.ups.statusText}</b></div>
+                  <Meter label="Charge" p={d.ups.charge} warn={101} crit={101} />
+                  {d.ups.loadPercent !== undefined && <Meter label="Load" p={d.ups.loadPercent} warn={80} crit={95} />}
+                  <div class="kv"><span>Runtime</span><b class="num">{d.ups.runtimeSec !== undefined ? duration(d.ups.runtimeSec) : 'not reported'}</b></div>
+                  <div class="kv"><span>Input / output</span><b class="num">{d.ups.inputV ?? '—'} V / {d.ups.outputV ?? '—'} V</b></div>
+                </section>
               )}
               {d.network && (
-                <div class="panel"><h3><Icon name="network" />Network</h3>
-                  <div class="rows">
-                    <div class="row"><span>Ports up</span><span class="num">{d.network.portsUp} / {d.network.portsTotal}</span></div>
-                    {d.network.uplink && <div class="row"><span>Uplink</span><span>{d.network.uplink}</span></div>}
-                    <div class="row"><span>In / out</span><span class="num">{bits(d.network.inBps)} / {bits(d.network.outBps)}</span></div>
-                    {d.network.errors !== undefined && <div class="row"><span>Errors (last poll)</span><span class="num">{d.network.errors}</span></div>}
-                  </div>
-                </div>
+                <section class="panel"><h3><Icon name="network" />Network</h3>
+                  {d.network.wan && <div class="kv"><span>Internet</span><b class={d.network.wan === 'up' ? 'st-ok' : 'st-critical'}>{d.network.wan}{d.network.wanIp ? ` · ${d.network.wanIp}` : ''}</b></div>}
+                  {d.network.isp && <div class="kv"><span>Provider</span><b>{d.network.isp}</b></div>}
+                  {d.network.latencyMs !== undefined && <div class="kv"><span>Latency</span><b class="num">{ms(d.network.latencyMs)}</b></div>}
+                  {d.network.clients !== undefined && <div class="kv"><span>Clients</span><b class="num">{d.network.clients}</b></div>}
+                  <div class="kv"><span>Ports up</span><b class="num">{d.network.portsUp} / {d.network.portsTotal}</b></div>
+                  {d.network.uplink && <div class="kv"><span>Uplink</span><b>{d.network.uplink}</b></div>}
+                  <div class="kv"><span>In / out</span><b class="num">{bits(d.network.inBps)} / {bits(d.network.outBps)}</b></div>
+                  {d.network.poeW !== undefined && <div class="kv"><span>PoE draw</span><b class="num">{Math.round(d.network.poeW)} W</b></div>}
+                  {(d.network.ports?.length ?? 0) > 0 && <Ports ports={d.network.ports!} />}
+                </section>
               )}
-              {(d.fans?.length ?? 0) > 0 && <div class="panel"><h3><Icon name="fan" />Fans</h3><SensorRows list={d.fans!} unit={unit} showAll={showAll} /></div>}
-              {(d.power?.length ?? 0) > 0 && <div class="panel"><h3><Icon name="bolt" />Power</h3><SensorRows list={d.power!} unit={unit} showAll /></div>}
-              {(d.other?.length ?? 0) > 0 && <div class="panel"><h3>Other readings</h3><SensorRows list={d.other!} unit={unit} showAll /></div>}
-              <div class="panel"><h3>Sources</h3>
-                <div class="rows">
-                  {data!.sources.map((s, i) => <div class="row" key={i}><span>{s.integration || s.type} <span class="muted">{s.detail}</span></span><span class="num">{age(s.lastSeen)}</span></div>)}
-                </div>
-                {data!.link && <div class="note" style={{ marginTop: '.5rem' }}>History and alerts: <a href={data!.link} target="_blank" rel="noreferrer">open Pulse</a></div>}
-              </div>
+              {(d.fans?.length ?? 0) > 0 && <section class="panel"><h3><Icon name="fan" />Fans</h3><SensorList list={d.fans!} unit={unit} showAll={showAll} /></section>}
+              {(d.power?.length ?? 0) > 0 && <section class="panel"><h3><Icon name="bolt" />Power</h3><SensorList list={d.power!} unit={unit} showAll /></section>}
+              {(d.other?.length ?? 0) > 0 && <section class="panel"><h3>Other readings</h3><SensorList list={d.other!} unit={unit} showAll /></section>}
               {(d.facts?.length ?? 0) > 0 && (
-                <div class="panel"><h3>Details</h3>
-                  <div class="rows">{d.facts!.map((f, i) => <div class="row" key={i}><span>{f.label}</span><span style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{f.value}</span></div>)}</div>
-                  {d.uptimeSec ? <div class="row"><span>Uptime</span><span>{duration(d.uptimeSec)}</span></div> : null}
-                </div>
+                <section class="panel"><h3>Details</h3>
+                  {d.facts!.map((f, i) => <div class="kv" key={i}><span>{f.label}</span><b style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{f.value}</b></div>)}
+                </section>
               )}
-            </>
+              <section class="panel"><h3>Data sources</h3>
+                {data!.sources.map((s, i) => <div class="kv" key={i}><span>{s.integration || s.type} <span class="muted">{s.detail}</span></span><b class="num">{age(s.lastSeen)}</b></div>)}
+                {links.length > 0 && <div class="links">{links.map(l => <a key={l.url} class="btn sm" href={l.url} target="_blank" rel="noreferrer"><Icon name="external" />{l.label}</a>)}</div>}
+              </section>
+            </div>
           )}
         </div>
       </div>

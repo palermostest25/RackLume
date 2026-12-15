@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -206,6 +207,9 @@ func roleFor(ctx, name string) (model.SensorRole, bool) {
 	c := strings.ToLower(ctx)
 	n := strings.ToLower(name)
 	switch {
+	case strings.Contains(n, "ps ") || strings.Contains(n, "power supply") || strings.Contains(n, "psu") || c == "powersupply":
+		// "12-PS 2 Inlet" is the PSU's own intake, not room air.
+		return model.RoleBoard, true
 	case c == "intake" || strings.Contains(n, "inlet") || strings.Contains(n, "ambient"):
 		return model.RoleInlet, false
 	case c == "exhaust" || strings.Contains(n, "exhaust"):
@@ -299,13 +303,13 @@ func Device(integration, name, host string, sys System, th Thermal, pw Power, no
 			break
 		}
 	}
-	for _, ps := range pw.PowerSupplies {
+	for i, ps := range pw.PowerSupplies {
 		if strings.EqualFold(ps.Status.State, "Absent") {
 			continue
 		}
 		if sev := healthSev(ps.Status.Health); sev != model.StatusOK {
 			d.SourceSeverity = model.Worst(d.SourceSeverity, sev)
-			d.Reasons = append(d.Reasons, model.Reason{Code: "bmc_psu", Severity: model.Severity(strings.ToLower(ps.Status.Health)), Text: firstNonEmpty(ps.Name, "Power supply "+ps.MemberID) + " health " + ps.Status.Health})
+			d.Reasons = append(d.Reasons, model.Reason{Code: "bmc_psu", Severity: model.Severity(strings.ToLower(ps.Status.Health)), Text: psuText(ps.Name, ps.MemberID, i, ps.Status.Health, ps.Status.State)})
 		}
 	}
 	d.Facts = append(d.Facts,
@@ -335,4 +339,24 @@ func nonEmpty(s ...string) []string {
 		}
 	}
 	return out
+}
+
+// psuText names a power supply the way the label on the chassis does
+// ("Power supply 1") rather than iLO's "HpServerPowerSupply".
+func psuText(name, member string, idx int, health, state string) string {
+	label := name
+	if label == "" || !strings.ContainsAny(label, "0123456789") {
+		n := member
+		if n == "" || !strings.ContainsAny(n, "0123456789") {
+			n = fmt.Sprint(idx + 1)
+		} else if v, err := strconv.Atoi(n); err == nil {
+			n = fmt.Sprint(v + 1) // Redfish member IDs are 0-based
+		}
+		label = "Power supply " + n
+	}
+	t := label + ": " + strings.ToLower(health)
+	if state != "" && !strings.EqualFold(state, "Enabled") {
+		t += " (" + strings.ToLower(strings.TrimPrefix(state, "Unavailable")) + ")"
+	}
+	return t
 }

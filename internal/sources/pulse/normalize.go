@@ -35,6 +35,7 @@ func Normalize(integration string, hosts []resource, details map[string]*resourc
 		default:
 			continue
 		}
+		d.Reasons = withIncidents(d.Reasons, h)
 		hostByID[h.ID] = len(out)
 		for _, n := range append([]string{h.Name, h.Canonical.Hostname}, h.Identity.Hostnames...) {
 			if n != "" {
@@ -47,17 +48,41 @@ func Normalize(integration string, hosts []resource, details map[string]*resourc
 		out = append(out, d)
 	}
 
-	// Guests: count only (one tile per physical device).
+	// Guests: counted on the host and listed for drill-down (the guest is
+	// never a tile of its own: one tile per physical device).
 	for _, g := range guests {
-		if i, ok := hostByID[g.ParentID]; ok {
+		i, ok := hostByID[g.ParentID]
+		if !ok {
+			continue
+		}
+		gu := guestOf(g)
+		if g.Type == "app-container" {
+			if out[i].Apps == nil {
+				out[i].Apps = &model.GuestCount{}
+			}
+			out[i].Apps.Total++
+			if gu.Status == "running" {
+				out[i].Apps.Running++
+			}
+		} else {
 			if out[i].Guests == nil {
 				out[i].Guests = &model.GuestCount{}
 			}
 			out[i].Guests.Total++
-			if g.Status == "online" || g.Status == "running" {
+			if gu.Status == "running" {
 				out[i].Guests.Running++
 			}
 		}
+		out[i].GuestList = append(out[i].GuestList, gu)
+	}
+	for i := range out {
+		sortGuests(out[i].GuestList)
+		containerReasons(&out[i])
+	}
+	out = foldVirtualPBS(out, guests, hostByID)
+	hostByID = map[string]int{}
+	for i, d := range out {
+		hostByID[hostIDOf(d)] = i
 	}
 
 	// Physical disks with Pulse's risk assessment.
@@ -69,13 +94,24 @@ func Normalize(integration string, hosts []resource, details map[string]*resourc
 		mergeDiskRisk(&out[i], pd)
 	}
 
+	markVirtualHosts(out, guests, hostByID)
+
 	// Storage: host-local volumes attach to their host; shared storage goes
 	// on one "Shared storage" device so capacity is shown exactly once.
+	anyPBS := false
+	for _, h := range hosts {
+		if h.Type == "pbs" {
+			anyPBS = true
+		}
+	}
 	var shared []model.Volume
 	var sharedReasons []model.Reason
 	sharedSeen := time.Time{}
 	local := map[int][]resource{}
 	for _, s := range storages {
+		if s.Storage != nil && s.Storage.Type == "zfs-dataset" {
+			continue // datasets live inside pools; never sum or list them as volumes
+		}
 		if s.Type == "ceph" {
 			v, rs := cephVolume(s)
 			shared = append(shared, v)
@@ -95,8 +131,8 @@ func Normalize(integration string, hosts []resource, details map[string]*resourc
 			local[i] = append(local[i], s)
 			continue
 		}
-		if s.Storage.Type == "pbs" && hasPBSDevice(out) {
-			continue // the PBS server device shows its datastores
+		if (s.Storage.Type == "pbs" || contains(s.Sources, "pbs")) && anyPBS {
+			continue // the PBS server (or its host's tile) shows its datastores
 		}
 		v := storageVolume(s)
 		v.Shared = true
@@ -252,12 +288,17 @@ func hostDevice(integration string, h resource, det *resource) model.Device {
 	}
 	d.SourceSeverity, d.Reasons = verdictStatus(h.Health, h.Status)
 	d.Reasons = incidentText(d.Reasons, h.IncidentSummary)
-	d.ExpectedInterval = 30
+	// Staleness follows the slowest source Pulse expects updates from: a
+	// TrueNAS or PBS poll every 60 s is not late at 61 s.
+	d.ExpectedInterval = 0
 	for name, ss := range h.SourceStatus {
 		d.Sources = append(d.Sources, model.SourceRef{Integration: integration, Type: "pulse", Detail: name, LastSeen: ss.LastSeen})
-		if ss.ExpectedUpdateIntervalSeconds > 0 && ss.ExpectedUpdateIntervalSeconds < d.ExpectedInterval {
-			d.ExpectedInterval = ss.ExpectedUpdateIntervalSeconds
+		if iv := sourceInterval(name, ss.ExpectedUpdateIntervalSeconds); iv > d.ExpectedInterval {
+			d.ExpectedInterval = iv
 		}
+	}
+	if d.ExpectedInterval <= 0 {
+		d.ExpectedInterval = 30
 	}
 	sort.Slice(d.Sources, func(i, j int) bool { return d.Sources[i].Detail < d.Sources[j].Detail })
 	if len(d.Sources) == 0 {
@@ -325,6 +366,16 @@ func hostDevice(integration string, h resource, det *resource) model.Device {
 			model.Fact{Label: "Architecture", Value: ag.Architecture},
 			model.Fact{Label: "Pulse agent", Value: ag.AgentVersion},
 		)
+		if pu := ag.PackageUpdates; pu != nil && pu.Supported {
+			v := "up to date"
+			if pu.PendingCount > 0 {
+				v = fmt.Sprintf("%d pending", pu.PendingCount)
+			}
+			if pu.RebootRequired {
+				v += " · reboot required"
+			}
+			d.Facts = append(d.Facts, model.Fact{Label: "Updates", Value: v})
+		}
 		if ag.Sensors != nil {
 			applySensors(&d, ag.Sensors)
 		}
@@ -332,8 +383,8 @@ func hostDevice(integration string, h resource, det *resource) model.Device {
 		v := *h.Temperature
 		d.Temps = append(d.Temps, model.Sensor{ID: "pulse/temperature", Label: "CPU", Role: model.RoleCPU, Value: &v, Unit: "C", Source: "pulse", Valid: thermal.Valid(model.RoleCPU, &v), Group: "CPU"})
 	}
-	if len(h.Identity.IPAddresses) > 0 {
-		d.Facts = append(d.Facts, model.Fact{Label: "Addresses", Value: strings.Join(h.Identity.IPAddresses, ", ")})
+	if ips := hostIPs(h.Identity.IPAddresses); len(ips) > 0 {
+		d.Facts = append(d.Facts, model.Fact{Label: "Addresses", Value: strings.Join(ips, ", ")})
 	}
 	if h.Identity.MachineID != "" {
 		d.Facts = append(d.Facts, model.Fact{Label: "Machine ID", Value: h.Identity.MachineID})
@@ -897,3 +948,309 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
+
+// withIncidents replaces generic reason text with the platform's own
+// explanation (e.g. "1 uncorrectable errors reported for sdi (ZDHASSQH)").
+func withIncidents(rs []model.Reason, h resource) []model.Reason {
+	if len(h.Incidents) == 0 {
+		return rs
+	}
+	byCode := map[string][]string{}
+	for _, in := range h.Incidents {
+		if in.Summary != "" && (in.Severity == "critical" || in.Severity == "warning") {
+			byCode["pulse_"+in.Code] = append(byCode["pulse_"+in.Code], in.Summary)
+		}
+	}
+	for i := range rs {
+		if t := byCode[rs[i].Code]; len(t) > 0 {
+			rs[i].Text = strings.Join(t, "; ")
+		}
+	}
+	return rs
+}
+
+func guestOf(g resource) model.Guest {
+	gu := model.Guest{ID: g.ID, Name: g.Name, Status: "stopped"}
+	switch g.Type {
+	case "vm":
+		gu.Type = "vm"
+	case "system-container":
+		gu.Type = "ct"
+	default:
+		gu.Type = "app"
+		if contains(g.Sources, "docker") || contains(g.Sources, "agent") {
+			gu.Type = "docker"
+		}
+	}
+	switch g.Status {
+	case "online", "running":
+		gu.Status = "running"
+	case "warning":
+		gu.Status = "unhealthy"
+	case "paused":
+		gu.Status = "paused"
+	}
+	if g.Health != nil && g.Health.Verdict == "attention" && gu.Status == "running" {
+		gu.Status = "attention"
+	}
+	if dk := g.Docker; dk != nil {
+		up := 0.0
+		if dk.UptimeSeconds != nil {
+			up = *dk.UptimeSeconds
+		}
+		switch {
+		case dk.ContainerState == "restarting" || (dk.RestartCount >= 5 && up < 600 && dk.ContainerState == "running"):
+			gu.Status = "unhealthy"
+			gu.Detail = fmt.Sprintf("restarting (%d×)", dk.RestartCount)
+		case dk.Health == "unhealthy":
+			gu.Status = "unhealthy"
+			gu.Detail = "health check failing"
+		case dk.OOMKilled:
+			gu.Detail = "killed: out of memory"
+		case dk.ContainerState == "exited" && dk.ExitCode != nil && *dk.ExitCode != 0:
+			gu.Detail = fmt.Sprintf("exited with code %d", *dk.ExitCode)
+		case dk.ContainerState == "paused":
+			gu.Status = "paused"
+		}
+	}
+	if m := g.Metrics; m != nil && gu.Status != "stopped" {
+		if m.CPU != nil {
+			gu.CPU = firstPtr(m.CPU.Percent, m.CPU.Value)
+		}
+		if m.Memory != nil {
+			gu.Mem = m.Memory.Percent
+			if m.Memory.Used != nil {
+				gu.MemUsed = *m.Memory.Used
+			}
+		}
+	}
+	return gu
+}
+
+// sortGuests orders running guests by load (CPU, then memory), then the rest
+// by name, and caps the list so payloads stay small.
+func sortGuests(gs []model.Guest) {
+	rank := func(g model.Guest) int {
+		switch g.Status {
+		case "unhealthy", "attention":
+			return 0
+		case "running":
+			return 1
+		case "paused":
+			return 2
+		}
+		return 3
+	}
+	val := func(p *float64) float64 {
+		if p == nil {
+			return 0
+		}
+		return *p
+	}
+	sort.SliceStable(gs, func(i, j int) bool {
+		ri, rj := rank(gs[i]), rank(gs[j])
+		if ri != rj {
+			return ri < rj
+		}
+		if ri <= 1 {
+			if a, b := val(gs[i].CPU), val(gs[j].CPU); a != b {
+				return a > b
+			}
+			if a, b := val(gs[i].Mem), val(gs[j].Mem); a != b {
+				return a > b
+			}
+		}
+		return strings.ToLower(gs[i].Name) < strings.ToLower(gs[j].Name)
+	})
+}
+
+// foldVirtualPBS moves a Proxmox Backup Server that runs as a VM/container
+// into the tile of the machine hosting it: it is not a physical device. The
+// PBS datastores become volumes there and its problems become reasons.
+func foldVirtualPBS(out []model.Device, guests []resource, hostByID map[string]int) []model.Device {
+	var keep []model.Device
+	for _, d := range out {
+		if d.Icon != "backup" {
+			keep = append(keep, d)
+			continue
+		}
+		names := map[string]bool{strings.ToLower(d.Name): true}
+		for _, h := range d.Hostnames {
+			names[strings.ToLower(h)] = true
+		}
+		host := -1
+		for _, g := range guests {
+			if g.Type != "vm" && g.Type != "system-container" {
+				continue
+			}
+			if names[strings.ToLower(g.Name)] {
+				if i, ok := hostByID[g.ParentID]; ok {
+					host = i
+				}
+			}
+		}
+		if host < 0 {
+			keep = append(keep, d) // physical PBS (or host unknown): its own tile
+			continue
+		}
+		t := &out[host]
+		for _, v := range d.Volumes {
+			v.Kind = "pbs"
+			v.Name = "Backups · " + v.Name
+			t.Volumes = append(t.Volumes, v)
+		}
+		for _, r := range d.Reasons {
+			r.Text = "Backup server: " + r.Text
+			t.Reasons = append(t.Reasons, r)
+		}
+		t.SourceSeverity = model.Worst(t.SourceSeverity, d.SourceSeverity)
+		if d.SourceStatus == model.StatusOffline {
+			t.SourceSeverity = model.Worst(t.SourceSeverity, model.StatusWarning)
+			t.Reasons = append(t.Reasons, model.Reason{Code: "pbs_offline", Severity: model.SevWarning, Text: "Backup server " + d.Name + " is offline"})
+		}
+		t.Facts = append(t.Facts, model.Fact{Label: "Backup server", Value: strings.TrimSpace(d.Name + " · " + d.Subtitle + " (VM)")})
+		t.Aliases = append(t.Aliases, d.ID)
+		t.Sources = append(t.Sources, d.Sources...)
+	}
+	// Indices shifted: callers rebuild hostByID.
+	for k := range hostByID {
+		delete(hostByID, k)
+	}
+	return keep
+}
+
+// hostIPs keeps the addresses a person would recognise: IPv4 first, no
+// link-local, no container bridge networks, at most four.
+func hostIPs(in []string) []string {
+	var v4, v6 []string
+	for _, ip := range in {
+		switch {
+		case strings.HasPrefix(ip, "fe80:"), strings.HasPrefix(ip, "127."), ip == "::1":
+		case strings.Contains(ip, ":"):
+			v6 = append(v6, ip)
+		case strings.HasPrefix(ip, "172.") && dockerish(ip), strings.HasPrefix(ip, "10.10."), strings.HasSuffix(ip, ".1") && len(in) > 8:
+			// docker/compose bridge gateways on busy container hosts
+		default:
+			v4 = append(v4, ip)
+		}
+	}
+	out := append(v4, v6...)
+	if len(out) > 4 {
+		out = out[:4]
+	}
+	return out
+}
+
+func dockerish(ip string) bool {
+	var a, b int
+	if _, err := fmt.Sscanf(ip, "%d.%d.", &a, &b); err != nil {
+		return false
+	}
+	return a == 172 && b >= 16 && b <= 31
+}
+
+// markVirtualHosts recognises agents that run inside a VM or LXC container
+// of another monitored host (matched by hostname or IP). Their hardware
+// readings — CPU package temperature, the host's physical disks — belong to
+// the host and are already shown there, so they are removed here instead of
+// being shown twice as if they were a second machine.
+func markVirtualHosts(out []model.Device, guests []resource, hostByID map[string]int) {
+	type where struct{ host, kind string }
+	byName := map[string]where{}
+	byIP := map[string]where{}
+	for _, g := range guests {
+		if g.Type != "system-container" && g.Type != "vm" {
+			continue
+		}
+		hi, ok := hostByID[g.ParentID]
+		if !ok {
+			continue
+		}
+		w := where{host: out[hi].Name, kind: map[bool]string{true: "LXC container", false: "VM"}[g.Type == "system-container"]}
+		for _, n := range append([]string{g.Name, g.Canonical.Hostname}, g.Identity.Hostnames...) {
+			if n != "" {
+				byName[strings.ToLower(n)] = w
+			}
+		}
+		for _, ip := range g.Identity.IPAddresses {
+			if !strings.HasPrefix(ip, "fe80:") && !strings.HasPrefix(ip, "127.") {
+				byIP[ip] = w
+			}
+		}
+	}
+	for i := range out {
+		d := &out[i]
+		if d.Icon == "backup" || d.Guests != nil && d.Guests.Total > 0 {
+			continue // a hypervisor is never its own guest
+		}
+		w, ok := byName[strings.ToLower(d.Name)]
+		if !ok {
+			for _, h := range d.Hostnames {
+				if w, ok = byName[strings.ToLower(h)]; ok {
+					break
+				}
+			}
+		}
+		if !ok {
+			for _, ip := range d.IPs {
+				if w, ok = byIP[ip]; ok {
+					break
+				}
+			}
+		}
+		if !ok || w.host == d.Name {
+			continue
+		}
+		var keep []model.Sensor
+		for _, t := range d.Temps {
+			if w.kind == "VM" && t.Role != model.RoleCPU {
+				keep = append(keep, t) // a VM can have its own virtual sensors
+			}
+		}
+		d.Temps, d.Primary, d.Disks = keep, "", nil
+		d.Icon = map[bool]string{true: "container", false: "vm"}[w.kind == "LXC container"]
+		if d.Apps != nil && d.Apps.Total > 0 {
+			d.Icon = "container"
+		}
+		d.Subtitle = strings.TrimSpace(d.Subtitle + " · " + w.kind + " on " + w.host)
+		d.Facts = append([]model.Fact{{Label: "Runs on", Value: w.kind + " on " + w.host}}, d.Facts...)
+	}
+}
+
+// containerReasons turns failing Docker health checks and crash loops into a
+// warning on the host. Stopped containers are not a problem by themselves
+// (they are often stopped on purpose) and only show in the list.
+func containerReasons(d *model.Device) {
+	var bad []string
+	for _, g := range d.GuestList {
+		if (g.Type == "docker" || g.Type == "app") && g.Status == "unhealthy" {
+			bad = append(bad, g.Name)
+		}
+	}
+	if len(bad) == 0 {
+		return
+	}
+	text := fmt.Sprintf("%d containers unhealthy: %s", len(bad), strings.Join(bad, ", "))
+	if len(bad) == 1 {
+		text = "Container unhealthy: " + bad[0]
+	}
+	if len(bad) > 4 {
+		text = fmt.Sprintf("%d containers unhealthy: %s +%d more", len(bad), strings.Join(bad[:4], ", "), len(bad)-4)
+	}
+	d.Reasons = append(d.Reasons, model.Reason{Code: "containers_unhealthy", Severity: model.SevWarning, Text: text})
+	d.SourceSeverity = model.Worst(d.SourceSeverity, model.StatusWarning)
+}
+
+// sourceInterval is how often Pulse refreshes one source of a resource. Pulse
+// reports it for agents; its API pollers (TrueNAS, PBS, PMG) run once a
+// minute and do not say so.
+func sourceInterval(name string, reported int) int {
+	if reported > 0 {
+		return reported
+	}
+	switch name {
+	case "truenas", "pbs", "pmg":
+		return 60
+	}
+	return 30
+}
