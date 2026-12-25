@@ -56,16 +56,17 @@ type TempSeriesOut struct {
 
 // TempQuery controls how /api/temps selects and downsamples logged series.
 type TempQuery struct {
-	Hours         int
-	Mode          string   // simple | detail
-	DeviceID      string   // optional single device
-	Roles         []string // optional role whitelist
-	IncludeHidden bool
-	IncludeDrives bool
-	MaxPoints     int
-	PinnedSensors []string
-	HiddenSensors []string
-	IgnoreHidden  bool // true for CSV export or explicit device inspection
+	Hours          int
+	Mode           string   // simple | detail
+	DeviceID       string   // optional single device
+	Roles          []string // optional role whitelist
+	IncludeHidden  bool
+	IncludeDrives  bool
+	MaxPoints      int
+	PinnedSensors  []string
+	HiddenSensors  []string
+	ExcludeDevices map[string]bool // merged-away or hidden devices
+	IgnoreHidden   bool            // true for CSV export or explicit device inspection
 }
 
 // TempQueryResult is the payload returned by GET /api/temps.
@@ -228,8 +229,14 @@ func (th *TempHistory) Add(d model.Device, now time.Time) {
 		}, *s.Value)
 	}
 
-	// 2. Individual physical drive temperatures.
+	// 2. Individual physical drive temperatures (deduplicated by normalized device name).
 	if th.incDrives {
+		seenDisk := map[string]bool{}
+		for _, s := range d.Temps {
+			if s.Valid && s.Role == model.RoleDisk {
+				seenDisk[normDiskName(s.Label)] = true
+			}
+		}
 		var hottestIdx = -1
 		var hottestVal float64
 		for i, dk := range d.Disks {
@@ -244,11 +251,16 @@ func (th *TempHistory) Add(d model.Device, now time.Time) {
 			if dk.Temperature == nil || *dk.Temperature <= 0 {
 				continue
 			}
-			dw, dc := defaultThresholds("disk", dk.Type)
 			lbl := dk.Device
 			if lbl == "" {
 				lbl = dk.ID
 			}
+			nk := normDiskName(lbl)
+			if seenDisk[nk] {
+				continue
+			}
+			seenDisk[nk] = true
+			dw, dc := defaultThresholds("disk", dk.Type)
 			if dk.Pool != "" {
 				lbl = lbl + " (" + dk.Pool + ")"
 			}
@@ -479,16 +491,22 @@ func (th *TempHistory) Query(q TempQuery, now time.Time) TempQueryResult {
 
 	allSensors := make([]TempSeriesMeta, 0, len(snap))
 	for _, e := range snap {
+		if q.ExcludeDevices[e.Meta.DeviceID] {
+			continue
+		}
 		allSensors = append(allSensors, e.Meta)
 	}
 
-	// In simple mode without explicit pinned list, pick key sensors per device:
-	// ambient/environment sensors, primary CPU/device temp, and hottest drive per device.
+	// In simple mode without explicit pinned list, pick one clean sensor per
+	// role per device: rack ambient/inlet, primary (or hottest) CPU/device
+	// temp, and hottest physical drive.
 	simplePick := map[string]bool{}
 	if mode == "simple" && q.DeviceID == "" {
 		hottestDisk := map[string]*tempEntry{}
+		bestCPU := map[string]*tempEntry{}
+		bestAir := map[string]*tempEntry{}
 		for _, e := range snap {
-			if hiddenSet[e.Meta.Key] {
+			if q.ExcludeDevices[e.Meta.DeviceID] || hiddenSet[e.Meta.Key] {
 				continue
 			}
 			if pinnedSet[e.Meta.Key] {
@@ -508,9 +526,25 @@ func (th *TempHistory) Query(q TempQuery, now time.Time) TempQueryResult {
 				}
 				continue
 			}
-			if e.Meta.Primary || e.Meta.Role == "ambient" || e.Meta.Role == "inlet" || e.Meta.DeviceKind == model.KindEnvironment {
-				simplePick[e.Meta.Key] = true
+			if e.Meta.Role == "ambient" || e.Meta.Role == "inlet" || e.Meta.DeviceKind == model.KindEnvironment {
+				cur := bestAir[e.Meta.DeviceID]
+				if cur == nil || (e.Meta.Primary && !cur.Meta.Primary) {
+					bestAir[e.Meta.DeviceID] = e
+				}
+				continue
 			}
+			if e.Meta.Primary || e.Meta.Role == "cpu" {
+				cur := bestCPU[e.Meta.DeviceID]
+				if cur == nil || (e.Meta.Primary && !cur.Meta.Primary) || (e.Meta.Primary == cur.Meta.Primary && lastVal(e.Points) > lastVal(cur.Points)) {
+					bestCPU[e.Meta.DeviceID] = e
+				}
+			}
+		}
+		for _, e := range bestAir {
+			simplePick[e.Meta.Key] = true
+		}
+		for _, e := range bestCPU {
+			simplePick[e.Meta.Key] = true
 		}
 		for _, e := range hottestDisk {
 			simplePick[e.Meta.Key] = true
@@ -520,6 +554,9 @@ func (th *TempHistory) Query(q TempQuery, now time.Time) TempQueryResult {
 	var out []TempSeriesOut
 	for _, e := range snap {
 		m := e.Meta
+		if q.ExcludeDevices[m.DeviceID] {
+			continue
+		}
 		if q.DeviceID != "" && m.DeviceID != q.DeviceID {
 			continue
 		}
@@ -649,6 +686,15 @@ func downsampleTemp(pts []TempSample, maxPoints int) []TempSample {
 	}
 	out = append(out, pts[len(pts)-1])
 	return out
+}
+
+func normDiskName(s string) string {
+	s = strings.TrimSpace(strings.ToLower(s))
+	s = strings.TrimPrefix(s, "/dev/")
+	if i := strings.Index(s, " "); i > 0 {
+		s = s[:i]
+	}
+	return s
 }
 
 func kindRank(k model.Kind) int {

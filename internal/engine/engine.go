@@ -318,6 +318,19 @@ func (e *Engine) HistorySince(id string, sinceUnix int64) []Point {
 
 // QueryTemps returns logged rack-wide temperature series for line graphs.
 func (e *Engine) QueryTemps(q TempQuery) TempQueryResult {
+	if len(q.ExcludeDevices) == 0 && e.st != nil {
+		st := e.st.Get()
+		excl := map[string]bool{}
+		for id, o := range st.Overrides {
+			if o != nil && (o.MergeInto != "" || o.Hidden) {
+				excl[id] = true
+			}
+		}
+		for _, m := range e.View().Merged {
+			excl[m.ID] = true
+		}
+		q.ExcludeDevices = excl
+	}
 	return e.temps.Query(q, time.Now())
 }
 
@@ -376,7 +389,9 @@ func (e *Engine) compose() {
 	visible, hidden, merged := Compose(all, st, now)
 	for _, d := range visible {
 		e.hist.Add(d, now)
-		e.temps.Add(d, now)
+		if !isMergeSource(d, st.Overrides) {
+			e.temps.Add(d, now)
+		}
 	}
 	v := &View{At: now, Demo: isDemo, Devices: visible, Hidden: hidden, Merged: merged, Integrations: statuses}
 
@@ -404,6 +419,18 @@ func (e *Engine) compose() {
 			}
 		}
 	}
+}
+
+func isMergeSource(d model.Device, ov map[string]*store.DeviceOverride) bool {
+	if o := ov[d.ID]; o != nil && o.MergeInto != "" {
+		return true
+	}
+	for _, a := range d.Aliases {
+		if o := ov[a]; o != nil && o.MergeInto != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // viewKey fingerprints the parts of a view clients render. Device ages are
