@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Google TV app — build and sign
         env:
@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Android mobile app — build and sign
         env:
@@ -150,7 +150,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: artifacts }
+        with:
+          path: artifacts
+          pattern: racklume-*
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -161,4 +163,8 @@ jobs:
           cp artifacts/racklume-mobile-android/racklume-mobile.apk release-files/
           cp artifacts/racklume-mobile-ios/racklume-ios.ipa release-files/
           (cd release-files && sha256sum * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" release-files/* --generate-notes --title "RackLume $GITHUB_REF_NAME"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release-files/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release-files/* --generate-notes --title "RackLume $GITHUB_REF_NAME"
+          fi
