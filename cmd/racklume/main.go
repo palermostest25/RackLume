@@ -28,6 +28,7 @@ import (
 
 	// Adapters register themselves.
 	_ "github.com/palermostest25/RackLume/internal/sources/checkmk"
+	_ "github.com/palermostest25/RackLume/internal/sources/fancontrol"
 	_ "github.com/palermostest25/RackLume/internal/sources/httpsensor"
 	_ "github.com/palermostest25/RackLume/internal/sources/nut"
 	_ "github.com/palermostest25/RackLume/internal/sources/probe"

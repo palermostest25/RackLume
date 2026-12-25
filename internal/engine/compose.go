@@ -477,6 +477,8 @@ func sourceLabel(s model.Device) string {
 			return "BMC"
 		case "truenas":
 			return "TrueNAS"
+		case "fancontrol":
+			return "Fan Control"
 		}
 		return strings.ToUpper(s.Sources[0].Type)
 	}

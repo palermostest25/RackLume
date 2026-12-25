@@ -144,6 +144,7 @@ Go to **Administration → Integrations → Add**. Each form has a **Test connec
 | **UniFi** | UniFi controller/gateway URL, site (`default`), read-only API key, and pinned TLS SHA-256 fingerprint. |
 | **SNMP device** | Switch, router or PDU address. Prefer v3 with authPriv credentials; v2c is only for a trusted management VLAN. Custom OIDs use one line each: `label\|OID\|unit\|scale\|role`. |
 | **Server BMC (Redfish)** | BMC URL (iLO, iDRAC, Supermicro, XCC) and a read-only BMC user. Pin the self-signed certificate's SHA-256 rather than skipping TLS. |
+| **Rack Fan Control** | [Rack Fan Control](https://github.com/palermostest25/rack-fan-control) URL, its *thermal* token (read-only), and its CA from `/ca.crt`. Shows CPU packages, inlet, fan speeds, profile and faults per server, and links to the controller. Merge each onto its server under **Devices**. |
 | **TrueNAS temperatures** | TrueNAS SCALE URL, read-only API key, and pinned certificate fingerprint (for CPU & per-drive temps). |
 | **Checkmk** | Checkmk site URL, automation username and secret to roll up Checkmk host/service problems onto the wall. |
 | **Service checks (Probe)** | One `Group / Name = https://...` or `tcp://host:port` per line for HTTP/HTTPS/TCP uptime, latency and cert expiry. |
