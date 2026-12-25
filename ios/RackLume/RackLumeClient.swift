@@ -317,15 +317,52 @@ struct RackLumeClient: Sendable {
         return try JSONDecoder().decode(ViewPayload.self, from: data)
     }
 
-    func fetchDevice(base: String, cookie: String?, id: String) async throws -> DeviceDetailResponse {
+    func fetchDevice(base: String, cookie: String?, id: String, hours: Int = 24) async throws -> DeviceDetailResponse {
         guard let enc = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
             throw APIError.invalidURL
         }
-        let req = try makeRequest("\(base)/api/devices/\(enc)", cookie: cookie)
+        let req = try makeRequest("\(base)/api/devices/\(enc)?hours=\(max(1, hours))", cookie: cookie)
         let (data, resp) = try await session.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw APIError.invalidURL }
         guard http.statusCode == 200 else { throw parseError(data, status: http.statusCode) }
         return try JSONDecoder().decode(DeviceDetailResponse.self, from: data)
+    }
+
+    func fetchTemps(
+        base: String,
+        cookie: String?,
+        hours: Int,
+        mode: String,
+        device: String? = nil,
+        roles: String? = nil,
+        includeHidden: Bool = false,
+        maxPoints: Int = 240
+    ) async throws -> TempHistoryResponse {
+        var comps = URLComponents(string: "\(base)/api/temps")
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "hours", value: "\(max(1, hours))"),
+            URLQueryItem(name: "mode", value: mode),
+            URLQueryItem(name: "maxPoints", value: "\(maxPoints)"),
+            URLQueryItem(name: "includeHidden", value: includeHidden ? "1" : "0"),
+        ]
+        if let device, !device.isEmpty { items.append(URLQueryItem(name: "device", value: device)) }
+        if let roles, !roles.isEmpty { items.append(URLQueryItem(name: "roles", value: roles)) }
+        comps?.queryItems = items
+        guard let urlStr = comps?.url?.absoluteString else { throw APIError.invalidURL }
+        let req = try makeRequest(urlStr, cookie: cookie)
+        let (data, resp) = try await session.data(for: req)
+        guard let http = resp as? HTTPURLResponse else { throw APIError.invalidURL }
+        guard http.statusCode == 200 else { throw parseError(data, status: http.statusCode) }
+        return try JSONDecoder().decode(TempHistoryResponse.self, from: data)
+    }
+
+    func saveThermalConfig(base: String, cookie: String?, config: ThermalConfig) async throws {
+        var req = try makeRequest("\(base)/api/admin/thermal", method: "PUT", cookie: cookie, csrf: true)
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONEncoder().encode(config)
+        let (data, resp) = try await session.data(for: req)
+        guard let http = resp as? HTTPURLResponse else { throw APIError.invalidURL }
+        guard http.statusCode == 200 else { throw parseError(data, status: http.statusCode) }
     }
 
     func streamEvents(base: String, cookie: String?, board: String?) -> AsyncThrowingStream<SSEEvent, Error> {

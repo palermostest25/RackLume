@@ -198,10 +198,10 @@ final class ApiClient {
         }
     }
 
-    static Models.DeviceDetail fetchDevice(String base, String cookie, String id) throws Exception {
+    static Models.DeviceDetail fetchDevice(String base, String cookie, String id, int hours) throws Exception {
         HttpURLConnection h = null;
         try {
-            String u = base + "/api/devices/" + URLEncoder.encode(id, "UTF-8");
+            String u = base + "/api/devices/" + URLEncoder.encode(id, "UTF-8") + "?hours=" + Math.max(1, hours);
             h = (HttpURLConnection) new URL(u).openConnection();
             h.setConnectTimeout(8000);
             h.setReadTimeout(12000);
@@ -210,6 +210,52 @@ final class ApiClient {
             String body = readBody(h);
             if (code != 200) throw new ApiException(code, parseErr(body, code));
             return Models.DeviceDetail.parse(new JSONObject(body));
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    static Models.TempHistoryResponse fetchTemps(String base, String cookie, int hours, String mode,
+                                                 String deviceId, String roles, boolean includeHidden, int maxPoints) throws Exception {
+        HttpURLConnection h = null;
+        try {
+            StringBuilder u = new StringBuilder(base).append("/api/temps?hours=").append(Math.max(1, hours))
+                    .append("&mode=").append(URLEncoder.encode(mode == null ? "simple" : mode, "UTF-8"))
+                    .append("&maxPoints=").append(maxPoints)
+                    .append("&includeHidden=").append(includeHidden ? "1" : "0");
+            if (deviceId != null && !deviceId.isEmpty()) u.append("&device=").append(URLEncoder.encode(deviceId, "UTF-8"));
+            if (roles != null && !roles.isEmpty()) u.append("&roles=").append(URLEncoder.encode(roles, "UTF-8"));
+            h = (HttpURLConnection) new URL(u.toString()).openConnection();
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(15000);
+            if (cookie != null && !cookie.isEmpty()) h.setRequestProperty("Cookie", cookie);
+            int code = h.getResponseCode();
+            String body = readBody(h);
+            if (code != 200) throw new ApiException(code, parseErr(body, code));
+            return Models.TempHistoryResponse.parse(new JSONObject(body));
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    static void saveThermalConfig(String base, String cookie, Models.ThermalConfig cfg) throws Exception {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(base + "/api/admin/thermal").openConnection();
+            h.setRequestMethod("PUT");
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(10000);
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "application/json");
+            h.setRequestProperty("X-RackLume", "1");
+            if (cookie != null && !cookie.isEmpty()) h.setRequestProperty("Cookie", cookie);
+            byte[] bytes = cfg.toJSON().toString().getBytes("UTF-8");
+            OutputStream os = h.getOutputStream();
+            os.write(bytes);
+            os.close();
+            int code = h.getResponseCode();
+            String body = readBody(h);
+            if (code != 200) throw new ApiException(code, parseErr(body, code));
         } finally {
             if (h != null) h.disconnect();
         }

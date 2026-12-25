@@ -97,6 +97,54 @@ func (h *History) Add(d model.Device, now time.Time) {
 	h.data[d.ID] = pts
 }
 
+// Configure adjusts the history ring buffer size and step live.
+func (h *History) Configure(size int, step time.Duration) {
+	if size < 60 {
+		size = 60
+	}
+	if step < 10*time.Second {
+		step = 10 * time.Second
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.size = size
+	h.step = step
+	cutoff := time.Now().Add(-time.Duration(size) * step).Unix()
+	for id, pts := range h.data {
+		keep := pts[:0]
+		for _, p := range pts {
+			if p.T >= cutoff {
+				keep = append(keep, p)
+			}
+		}
+		if len(keep) > size {
+			keep = keep[len(keep)-size:]
+		}
+		if len(keep) == 0 {
+			delete(h.data, id)
+		} else {
+			h.data[id] = append([]Point(nil), keep...)
+		}
+	}
+}
+
+// GetSince returns points for a device recorded at or after sinceUnix.
+func (h *History) GetSince(id string, sinceUnix int64) []Point {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	pts := h.data[id]
+	if sinceUnix <= 0 {
+		return append([]Point(nil), pts...)
+	}
+	out := make([]Point, 0, len(pts))
+	for _, p := range pts {
+		if p.T >= sinceUnix {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // Get returns a copy of a device's points.
 func (h *History) Get(id string) []Point {
 	h.mu.Lock()

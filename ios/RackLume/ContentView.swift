@@ -15,7 +15,7 @@ struct ContentView: View {
                     .tag(0)
 
                 ThermalView()
-                    .tabItem { Label("Thermal", systemImage: "thermometer.medium") }
+                    .tabItem { Label("Temps", systemImage: "thermometer.medium") }
                     .tag(1)
 
                 RackView()

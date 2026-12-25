@@ -9,6 +9,8 @@ struct DeviceDetailView: View {
 
     @State private var detail: DeviceDetailResponse?
     @State private var errorMsg: String?
+    @State private var hours: Int = 24
+    @State private var showAllSensors: Bool = false
 
     var body: some View {
         ScrollView {
@@ -40,8 +42,12 @@ struct DeviceDetailView: View {
                         }
                     }
 
+                    if let tempSeries = detail.tempSeries, !tempSeries.isEmpty {
+                        deviceTempGraphSection(tempSeries, detail: detail, unit: tu)
+                    }
+
                     if let hist = detail.history, hist.count >= 2 {
-                        historySection(hist, tempUnit: tu)
+                        historySection(hist, tempUnit: tu, hours: detail.hours ?? hours)
                     }
 
                     if let temps = d.temps, !temps.isEmpty {
@@ -173,15 +179,68 @@ struct DeviceDetailView: View {
         .navigationTitle(detail?.device.name ?? initialName)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .onChange(of: hours) { _, _ in Task { await load() } }
         .refreshable { await load() }
     }
 
     private func load() async {
         do {
-            detail = try await store.client.fetchDevice(base: store.serverURL, cookie: store.sessionCookie, id: deviceId)
+            detail = try await store.client.fetchDevice(base: store.serverURL, cookie: store.sessionCookie, id: deviceId, hours: hours)
             errorMsg = nil
         } catch {
             errorMsg = error.localizedDescription
+        }
+    }
+
+    private func deviceTempGraphSection(_ allSeries: [TempSeriesOut], detail: DeviceDetailResponse, unit: String) -> some View {
+        let retH = detail.retentionHours ?? 24
+        let opts = [2, 6, 12, 24, 36, 48].filter { $0 <= max(24, retH) }
+        let hiddenCount = allSeries.filter { $0.hidden == true }.count
+        let visible = allSeries.filter { showAllSensors || ($0.hidden != true) }
+        let nowSec = Int64(Date().timeIntervalSince1970)
+        let shownHours = detail.hours ?? hours
+        return VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(opts, id: \.self) { h in
+                        Button {
+                            hours = h
+                        } label: {
+                            Text("\(h)h")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(hours == h ? Color.black : RLTheme.muted)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(hours == h ? RLTheme.teal : RLTheme.surfaceAlt, in: RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if hiddenCount > 0 {
+                        Button {
+                            showAllSensors.toggle()
+                        } label: {
+                            Text(showAllSensors ? "Key sensors" : "All (+\(hiddenCount))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(RLTheme.teal)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(RLTheme.surfaceAlt, in: RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            TempMultiLineChartView(
+                title: "Temperatures (last \(shownHours)h)",
+                subtitle: "\(visible.count) sensor\(visible.count == 1 ? "" : "s")",
+                series: visible,
+                fromUnix: nowSec - Int64(shownHours) * 3600,
+                toUnix: nowSec,
+                tempUnit: unit,
+                showThresholds: true,
+                showDeviceInLegend: false,
+                height: 195
+            )
         }
     }
 
@@ -244,7 +303,7 @@ struct DeviceDetailView: View {
     }
 
     @ViewBuilder
-    private func historySection(_ pts: [HistoryPoint], tempUnit: String) -> some View {
+    private func historySection(_ pts: [HistoryPoint], tempUnit: String, hours: Int) -> some View {
         let specs: [HistorySeries] = [
             makeSeries("Temperature", key: "temp", color: RLTheme.warn, pts: pts, pick: { $0.temp ?? $0.ambient }, fmt: { RLTheme.formatTemp($0, unit: tempUnit) }),
             makeSeries("CPU", key: "cpu", color: RLTheme.teal, pts: pts, pick: { $0.cpu }, fmt: { String(format: "%.1f%%", $0) }),
@@ -257,7 +316,7 @@ struct DeviceDetailView: View {
         ].compactMap { $0 }
 
         if !specs.isEmpty {
-            sectionCard("History (2 hours)") {
+            sectionCard("History (\(hours)h)") {
                 ForEach(specs) { sp in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {

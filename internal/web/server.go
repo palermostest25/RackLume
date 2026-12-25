@@ -108,9 +108,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/view", s.viewer(s.handleView))
 	mux.Handle("GET /api/stream", s.viewer(s.handleStream))
 	mux.Handle("GET /api/devices/{id}", s.viewer(s.handleDevice))
+	mux.Handle("GET /api/temps", s.viewer(s.handleTemps))
+	mux.Handle("GET /api/temps/export", s.viewer(s.handleTempsExport))
 	// Admin
 	mux.Handle("GET /api/admin/state", s.admin(s.handleAdminState))
 	mux.Handle("PUT /api/admin/settings", s.admin(s.handleSettings))
+	mux.Handle("PUT /api/admin/thermal", s.admin(s.handleThermalSettings))
 	mux.Handle("POST /api/admin/password", s.admin(s.handlePassword))
 	mux.Handle("POST /api/admin/integrations", s.admin(s.handleIntegrationSave))
 	mux.Handle("PUT /api/admin/integrations/{id}", s.admin(s.handleIntegrationSave))

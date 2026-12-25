@@ -110,7 +110,47 @@ type Settings struct {
 	// DefaultsRev records which built-in defaults have been applied, so new
 	// built-in boards reach existing installs exactly once.
 	DefaultsRev int `json:"defaultsRev,omitempty"`
+	// Thermal configures the 24-48h temperature history logger, line graph
+	// views (simple/detail), and TV board rotation.
+	Thermal ThermalConfig `json:"thermal"`
 }
+
+// ThermalConfig controls rack-wide temperature logging, chart defaults,
+// sensor selection, and TV board rotation.
+type ThermalConfig struct {
+	RetentionHours     int      `json:"retentionHours"`           // 1..168 (default 24; 24-48 typical)
+	SampleIntervalSec  int      `json:"sampleIntervalSec"`        // 10..600 (default 60)
+	DefaultWindowHours int      `json:"defaultWindowHours"`       // 1..168 (default 24)
+	DefaultMode        string   `json:"defaultMode"`              // simple | detail (default simple)
+	GroupBy            string   `json:"groupBy"`                  // device | role | overlay (default device)
+	IncludeDrives      *bool    `json:"includeDrives,omitempty"`  // default true
+	IncludeHidden      bool     `json:"includeHidden,omitempty"`  // default false
+	ShowThresholds     *bool    `json:"showThresholds,omitempty"` // default true
+	PinnedSensors      []string `json:"pinnedSensors,omitempty"`  // "deviceId/sensorId"
+	HiddenSensors      []string `json:"hiddenSensors,omitempty"`  // "deviceId/sensorId"
+	TVCycleBoards      *bool    `json:"tvCycleBoards,omitempty"`  // default true
+	TVCycleList        []string `json:"tvCycleList,omitempty"`    // board IDs cycled on TV
+	TVRotateSec        int      `json:"tvRotateSec,omitempty"`    // default 25
+}
+
+func boolDefault(p *bool, def bool) bool {
+	if p == nil {
+		return def
+	}
+	return *p
+}
+
+// BoolPtr returns a pointer to v (helper for JSON tri-state bools).
+func BoolPtr(v bool) *bool { return &v }
+
+// IncludeDrivesOn reports whether individual disk temperatures are logged/shown.
+func (c ThermalConfig) IncludeDrivesOn() bool { return boolDefault(c.IncludeDrives, true) }
+
+// ShowThresholdsOn reports whether warn/crit reference lines are drawn on graphs.
+func (c ThermalConfig) ShowThresholdsOn() bool { return boolDefault(c.ShowThresholds, true) }
+
+// TVCycleBoardsOn reports whether TV displays cycle across boards automatically.
+func (c ThermalConfig) TVCycleBoardsOn() bool { return boolDefault(c.TVCycleBoards, true) }
 
 // Integration is one configured data source. Config is type specific (see
 // each adapter); secrets live in the encrypted secret store keyed by ID.
@@ -166,7 +206,7 @@ type Board struct {
 	UPS     string                 `json:"ups,omitempty"`     // deviceID for the UPS tile
 	Cards   map[string]CardOptions `json:"cards,omitempty"`
 	BuiltIn bool                   `json:"builtIn,omitempty"`
-	Layout  string                 `json:"layout,omitempty"` // grid (default) | rack
+	Layout  string                 `json:"layout,omitempty"` // grid (default) | rack | temps
 	RackID  string                 `json:"rackId,omitempty"`
 }
 

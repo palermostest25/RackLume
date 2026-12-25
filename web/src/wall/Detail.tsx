@@ -3,15 +3,19 @@
 // D-pad scrolls. Everything the device reports is here.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import type { Check, Device, Guest, Sensor } from '../types';
+import type { Check, Device, Guest, Sensor, TempSeriesOut } from '../types';
 import { Icon, kindIcon } from '../icons';
 import { age, bits, bytes, duration, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
 import { Bays, Meter, Ports, Scale, Spark, T, Tag } from './bits';
+import { TempLineChart } from './TempsView';
 
 interface Point { t: number; temp?: number; cpu?: number; mem?: number; powerW?: number; netBps?: number; latencyMs?: number; load?: number; ambient?: number; disk?: number }
 interface DetailResp {
   device: Device;
   history: Point[];
+  tempSeries?: TempSeriesOut[];
+  hours?: number;
+  retentionHours?: number;
   sources: { integration: string; type: string; detail?: string; lastSeen: string }[];
   link?: string;
 }
@@ -100,16 +104,17 @@ export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose:
   const [data, setData] = useState<DetailResp | null>(null);
   const [err, setErr] = useState('');
   const [showAll, setShowAll] = useState(false);
+  const [hours, setHours] = useState(24);
   const body = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let alive = true;
-    const load = () => api.get<DetailResp>(`/api/devices/${encodeURIComponent(id)}`).then(r => { if (alive) { setData(r); setErr(''); } }).catch(e => alive && setErr(String(e.message || e)));
+    const load = () => api.get<DetailResp>(`/api/devices/${encodeURIComponent(id)}?hours=${hours}`).then(r => { if (alive) { setData(r); setErr(''); } }).catch(e => alive && setErr(String(e.message || e)));
     load();
     const t = setInterval(load, 10000);
     return () => { alive = false; clearInterval(t); };
-  }, [id]);
+  }, [id, hours]);
 
   useEffect(() => { closeBtn.current?.focus({ preventScroll: true }); }, []);
 
@@ -130,6 +135,11 @@ export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose:
   const d = data?.device;
   const hidden = d ? [...(d.temps ?? []), ...(d.fans ?? [])].filter(s => s.hidden).length : 0;
   const h = data?.history ?? [];
+  const tempSeries = (data?.tempSeries ?? []).filter(s => showAll || !s.hidden);
+  const retH = data?.retentionHours ?? 24;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const winFrom = nowSec - (data?.hours ?? hours) * 3600;
+  const hourOpts = [2, 6, 12, 24, 36, 48].filter(x => x <= Math.max(retH, 24));
   const links = [...(d?.links ?? []), ...(d?.link ? [{ label: 'Open source UI', url: d.link }] : []), ...(data?.link ? [{ label: 'History in Pulse', url: data.link }] : [])];
   const guests = (d?.guestList ?? []).filter(g => g.type === 'vm' || g.type === 'ct');
   const apps = (d?.guestList ?? []).filter(g => g.type !== 'vm' && g.type !== 'ct');
@@ -157,8 +167,28 @@ export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose:
                 </section>
               )}
               {(d.temps?.length ?? 0) > 0 && <section class="panel"><h3><Icon name="thermometer" />Temperatures</h3><SensorList list={d.temps!} unit={unit} showAll={showAll} /></section>}
+              {tempSeries.length > 0 && (
+                <section class="panel wide">
+                  <div class="detail-chart-head">
+                    <h3><Icon name="thermometer" />Temperature graph (last {data?.hours ?? hours}h)</h3>
+                    <div class="seg sm">
+                      {hourOpts.map(x => <button key={x} class={hours === x ? 'on' : ''} onClick={() => setHours(x)}>{x}h</button>)}
+                    </div>
+                  </div>
+                  <TempLineChart
+                    series={tempSeries}
+                    from={winFrom}
+                    to={nowSec}
+                    unit={unit}
+                    clock24h
+                    showThresholds
+                    height={210}
+                    showDeviceInLegend={false}
+                  />
+                </section>
+              )}
               {h.length > 2 && (
-                <section class="panel"><h3><Icon name="clock" />Last {Math.round((h[h.length - 1].t - h[0].t) / 60)} minutes</h3>
+                <section class="panel"><h3><Icon name="clock" />Last {Math.max(1, Math.round((h[h.length - 1].t - h[0].t) / 60))} minutes</h3>
                   <Trend pts={h.map(p => p.temp)} label="Main temperature" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--warn)" />
                   <Trend pts={h.map(p => p.disk)} label="Hottest drive" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--accent-2)" />
                   <Trend pts={h.map(p => p.ambient)} label="Air" fmt={v => `${temp(v, unit)}${tempUnit(unit)}`} color="var(--accent)" />

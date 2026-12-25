@@ -39,7 +39,7 @@ function airLabel(r: ThermalRow) {
   return l.length <= 6 ? l : 'Board';
 }
 
-export function ThermalStrip({ s, unit, onOpen }: { s: Summary; unit: Unit; onOpen?: (id: string) => void }) {
+export function ThermalStrip({ s, unit, onOpen, onOpenTemps, tempsActive }: { s: Summary; unit: Unit; onOpen?: (id: string) => void; onOpenTemps?: () => void; tempsActive?: boolean }) {
   const rows = s.thermal ?? [];
   const amb = s.ambient;
   const wan = s.wan;
@@ -57,6 +57,12 @@ export function ThermalStrip({ s, unit, onOpen }: { s: Summary; unit: Unit; onOp
       <div class="th-cells">
         {rows.map(r => <Cell key={r.deviceId} r={r} unit={unit} onOpen={onOpen} />)}
       </div>
+      {onOpenTemps && !tempsActive && (
+        <button class="th-graphs-btn" onClick={onOpenTemps} title="Open 24–48h temperature line graphs">
+          <Icon name="thermometer" />
+          <span>Graphs</span>
+        </button>
+      )}
       {wan && (
         <div class={`th-wan ${wan.status}`} onClick={onOpen ? () => onOpen(wan.deviceId) : undefined}>
           <span class="th-k"><Icon name="globe" />Internet</span>

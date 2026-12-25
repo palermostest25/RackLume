@@ -61,7 +61,45 @@ export interface Board {
   id: string; name: string; mode: 'auto' | 'custom'; filter: { kinds?: string[]; problems?: boolean };
   devices?: string[]; columns: number; rows: number; compact: boolean; rotateSec: number; summary: string[];
   ambient?: string; ups?: string; cards?: Record<string, { wide?: boolean; metrics?: string[] }>; builtIn?: boolean;
-  layout?: 'grid' | 'rack'; rackId?: string;
+  layout?: 'grid' | 'rack' | 'temps'; rackId?: string;
+}
+
+export interface ThermalConfig {
+  retentionHours: number;
+  sampleIntervalSec: number;
+  defaultWindowHours: number;
+  defaultMode: 'simple' | 'detail';
+  groupBy: 'device' | 'role' | 'overlay';
+  includeDrives?: boolean;
+  includeHidden?: boolean;
+  showThresholds?: boolean;
+  pinnedSensors?: string[];
+  hiddenSensors?: string[];
+  tvCycleBoards?: boolean;
+  tvCycleList?: string[];
+  tvRotateSec?: number;
+}
+
+export interface TempSample { t: number; v: number }
+
+export interface TempSeriesMeta {
+  key: string; deviceId: string; deviceName: string; deviceKind: Kind;
+  sensorId: string; label: string; role: string; primary?: boolean; hidden?: boolean;
+  diskType?: string; warn?: number; crit?: number; status: Status;
+}
+
+export interface TempSeriesOut extends TempSeriesMeta {
+  pinned?: boolean;
+  current?: number; min?: number; max?: number; avg?: number; delta?: number;
+  points: TempSample[];
+}
+
+export interface TempQueryResult {
+  from: number; to: number; hours: number; retentionHours: number; sampleIntervalSec: number;
+  mode: 'simple' | 'detail';
+  series: TempSeriesOut[];
+  allSensors: TempSeriesMeta[];
+  config?: ThermalConfig;
 }
 
 export interface RackSlot { id: string; deviceId?: string; label?: string; style?: string; u: number; height: number }
@@ -69,7 +107,7 @@ export interface Rack { id: string; name: string; units: number; slots: RackSlot
 
 export interface ViewPayload {
   version: number; at: string; site: string; demo: boolean;
-  settings: { tempUnit: 'C' | 'F'; clock24h: boolean; theme: string };
+  settings: { tempUnit: 'C' | 'F'; clock24h: boolean; theme: string; thermal?: ThermalConfig };
   board: Board; boards: { id: string; name: string }[]; devices: CardDevice[]; summary: Summary;
   display?: { id: string; name: string; command?: string; commandAt?: string }; role: string;
   sources: { total: number; failed?: string[] };

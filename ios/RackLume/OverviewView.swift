@@ -12,6 +12,7 @@ struct OverviewView: View {
                 if let view = store.view {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         summaryStrip(view.summary)
+                        tempGraphsCTA(view)
 
                         if let probs = view.summary.problems, !probs.isEmpty {
                             problemBanner(probs, criticalCount: view.summary.critical)
@@ -122,6 +123,44 @@ struct OverviewView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RLTheme.surface, in: RoundedRectangle(cornerRadius: 11))
         .overlay(RoundedRectangle(cornerRadius: 11).stroke(RLTheme.border, lineWidth: 1))
+    }
+
+    private func tempGraphsCTA(_ view: ViewPayload) -> some View {
+        let tu = store.effectiveTempUnit
+        let hrs = view.settings.thermal?.defaultWindowHours ?? 24
+        let parts: [String] = [
+            "Live line graphs · Simple & Detail",
+            view.summary.ambient.map { "Air \(RLTheme.formatTemp($0.value, unit: tu))" },
+            view.summary.hottest.map { "Peak \(RLTheme.formatTemp($0.value, unit: tu))" },
+        ].compactMap { $0 }
+        return Button {
+            selectedTab = 1
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "thermometer.medium")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(RLTheme.teal)
+                    .frame(width: 34, height: 34)
+                    .background(RLTheme.teal.opacity(0.16), in: RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Temperature Graphs (\(hrs)h)")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(RLTheme.text)
+                    Text(parts.joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(RLTheme.teal)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(RLTheme.teal)
+            }
+            .padding(13)
+            .background(RLTheme.teal.opacity(0.11), in: RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(RLTheme.teal.opacity(0.65), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private func problemBanner(_ probs: [ProblemItem], criticalCount: Int) -> some View {

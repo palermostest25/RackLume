@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { api } from '../api';
-import type { Board, Device, Link, Rack } from '../types';
+import type { Board, Device, Link, Rack, ThermalConfig } from '../types';
 
 export interface Field { key: string; label: string; kind: string; required?: boolean; secret?: boolean; placeholder?: string; help?: string; options?: string[]; default?: unknown }
 export interface Spec { type: string; label: string; description: string; defaultIntervalSec: number; fields: Field[] }
@@ -12,7 +12,7 @@ export interface SensorOverride { label?: string; hidden?: boolean; warn?: numbe
 export interface Override { name?: string; icon?: string; kind?: string; location?: string; hidden?: boolean; primarySensor?: string; mergeInto?: string; sensors?: Record<string, SensorOverride>; maxVolumes?: number; hiddenVolumes?: string[] }
 export interface AdminDevice { device: Device; state: 'visible' | 'hidden' | 'merged'; override?: Override }
 export interface Display { id: string; name: string; board: string; createdAt: string; lastSeen: string; lastIp?: string; userAgent?: string; fullyUrl?: string; command?: string; commandAt?: string }
-export interface Settings { siteName: string; theme: string; tempUnit: 'C' | 'F'; demoMode: string; publicView: boolean; defaultBoard: string; staleAfterSec: number; offlineAfterSec: number; clock24h: boolean; pulsePublicUrl?: string }
+export interface Settings { siteName: string; theme: string; tempUnit: 'C' | 'F'; demoMode: string; publicView: boolean; defaultBoard: string; staleAfterSec: number; offlineAfterSec: number; clock24h: boolean; pulsePublicUrl?: string; thermal?: ThermalConfig }
 export interface Notifications { enabled: boolean; ntfyUrl?: string; webhookUrl?: string; debounceSec: number; cooldownSec: number; recovery: boolean; scope: string; minSeverity: string }
 export interface AdminState {
   settings: Settings; admin: { username: string }; integrations: Integration[] | null; specs: Spec[]; devices: AdminDevice[] | null;

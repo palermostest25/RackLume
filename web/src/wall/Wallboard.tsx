@@ -6,10 +6,12 @@ import { age, clock, dateLine, type Unit } from '../format';
 import { entryIndex, move, pack, unitGrid, type Dir, type Placed } from '../layout';
 import { Tile, tileSize } from './Tiles';
 import { ThermalStrip } from './Thermal';
+import { TempsView } from './TempsView';
 import { RackView } from './Rack';
 import { Detail } from './Detail';
 import { Tag } from './bits';
 import { navigate } from '../api';
+import { temp } from '../format';
 
 const BACK_KEYS = new Set(['Escape', 'Backspace', 'GoBack', 'BrowserBack']);
 const OK_KEYS = new Set(['Enter', 'NumpadEnter', 'Select', ' ']);
@@ -99,6 +101,7 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
   const { view, connected } = useFeed(board, onUnauthorized);
   const vp = useViewport();
   const [page, setPage] = useState(0);
+  const [tempsPages, setTempsPages] = useState(1);
   const [focus, setFocus] = useState(0);
   const [kbd, setKbd] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -130,9 +133,11 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
     // Legacy boards stored 3×2 style card grids; the unit grid replaces them.
     return { cols: b?.columns && b.columns > 6 ? b.columns : auto.cols, rows: b?.rows && b.rows > 3 ? b.rows : auto.rows };
   }, [view?.board, area.w, area.h, vp.w, vp.h, rem]);
+  const isTempsLayout = view?.board.layout === 'temps';
   const pages = useMemo<Placed<CardDevice>[][]>(() => wall ? pack(devices, tileSize, grid.cols, grid.rows) : [devices.map((item, i) => ({ item, x: 0, y: i, w: 1, h: 1 }))], [devices, grid, wall]);
-  const pg = Math.min(page, pages.length - 1);
-  const cells = pages[Math.max(0, pg)] ?? [];
+  const totalPages = isTempsLayout ? Math.max(1, tempsPages) : Math.max(1, pages.length);
+  const pg = Math.min(page, totalPages - 1);
+  const cells = isTempsLayout ? [] : (pages[Math.max(0, pg)] ?? []);
 
   useEffect(() => { if (page !== pg && page !== 9999) setPage(pg); }, [pg]);
   useEffect(() => { if (focus >= cells.length && focus !== 9999) setFocus(Math.max(0, cells.length - 1)); }, [cells.length]);
@@ -151,15 +156,15 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
   };
   const goPage = (delta: 1 | -1, y = 0) => {
     const np = pg + delta;
-    if (np < 0 || np >= pages.length) { switchBoard(delta, delta < 0); return; }
+    if (np < 0 || np >= totalPages) { switchBoard(delta, delta < 0); return; }
     setPage(np);
-    setFocus(entryIndex(pages[np], delta < 0, y));
+    if (!isTempsLayout) setFocus(entryIndex(pages[np], delta < 0, y));
   };
 
   useEffect(() => {
-    if (page === 9999 && pages.length) setPage(pages.length - 1);
+    if (page === 9999 && totalPages) setPage(totalPages - 1);
     if (focus === 9999 && cells.length) setFocus(entryIndex(cells, true, 0));
-  }, [pages.length, cells.length, page]);
+  }, [totalPages, cells.length, page]);
 
   // Detail open/close is a history entry so the remote's Back closes it.
   const openDetail = (id: string) => { history.pushState({ rlDetail: id }, ''); setDetail(id); };
@@ -192,6 +197,11 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
       if (dirs[e.key]) {
         if (!wall) return; // browsers scroll natively in list mode
         e.preventDefault();
+        if (isTempsLayout) {
+          if (e.key === 'ArrowRight') goPage(1);
+          else if (e.key === 'ArrowLeft') goPage(-1);
+          return;
+        }
         if (!kbd) { setKbd(true); return; }
         const m = move(cells, focus, dirs[e.key]);
         const cur = cells[focus];
@@ -219,17 +229,38 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
   // Drop the focus ring after a minute without key presses (TV left alone).
   useEffect(() => { if (kbd && Date.now() - lastKey.current > 60000 && !detail) setKbd(false); }, [tick]);
 
-  // Auto-rotation within the board; pauses on interaction and in details.
-  const rotate = view?.board.rotateSec ?? 0;
+  // Auto-rotation: steps through pages on the current board, and on TV
+  // displays cycles across the configured board list (including Temperatures).
+  // Pauses on remote interaction, Play/Pause, or when a detail overlay is open.
+  const thCfg = view?.settings.thermal;
+  const tvCycleOn = thCfg?.tvCycleBoards !== false;
+  const tvCycleIds = useMemo(() => {
+    const valid = new Set(boards.map(b => b.id));
+    const configured = (thCfg?.tvCycleList ?? ['rack', 'overview', 'temps']).filter(id => valid.has(id));
+    return configured.length >= 2 ? configured : boards.map(b => b.id);
+  }, [boards, thCfg?.tvCycleList]);
+  const rotate = view?.board.rotateSec || (tvCycleOn ? (thCfg?.tvRotateSec || 25) : 0);
   useEffect(() => {
-    if (!wall || !rotate || pages.length < 2) return;
+    if (!wall || !rotate) return;
+    if (totalPages < 2 && (!tvCycleOn || tvCycleIds.length < 2)) return;
     const t = setInterval(() => {
       if (paused || detail || Date.now() - lastKey.current < 30000) return;
-      setPage(p => (p + 1) % pages.length);
-      setFocus(0);
+      if (pg + 1 < totalPages) {
+        setPage(pg + 1);
+        setFocus(0);
+      } else if (tvCycleOn && tvCycleIds.length >= 2 && view) {
+        const curIdx = tvCycleIds.indexOf(view.board.id);
+        const nextId = tvCycleIds[(curIdx + 1 + tvCycleIds.length) % tvCycleIds.length];
+        setBoard(nextId);
+        setPage(0);
+        setFocus(0);
+      } else if (totalPages > 1) {
+        setPage(0);
+        setFocus(0);
+      }
     }, rotate * 1000);
     return () => clearInterval(t);
-  }, [wall, rotate, pages.length, paused, detail]);
+  }, [wall, rotate, pg, totalPages, paused, detail, tvCycleOn, tvCycleIds, view?.board.id]);
 
   // Remote commands for paired displays.
   useEffect(() => {
@@ -291,6 +322,18 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
             </button>
           ))}
         </nav>
+        {boards.some(b => b.id === 'temps') && (
+          <button
+            class={`wb-temp-btn ${view.board.id === 'temps' ? 'on' : ''}`}
+            onClick={() => pickBoard(view.board.id === 'temps' ? (boards.find(b => b.id !== 'temps')?.id ?? 'overview') : 'temps')}
+            tabIndex={wall ? -1 : 0}
+            title="Temperature line graphs (24–48h)"
+          >
+            <Icon name="thermometer" />
+            <span>Temps</span>
+            {s.ambient && <b class="num">{temp(s.ambient.value, unit)}°</b>}
+          </button>
+        )}
         <div class="wb-counts num">
           <span class={s.offline ? 'st-critical' : 'st-ok'}><Icon name={s.offline ? 'offline' : 'ok'} />{s.online}/{s.total}</span>
           {alerts > 0 && <span class={s.critical ? 'st-critical' : 'st-warning'}><Icon name={s.critical ? 'critical' : 'warning'} />{alerts}</span>}
@@ -308,7 +351,7 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
         )}
       </header>
 
-      <ThermalStrip s={s} unit={unit} onOpen={openDetail} />
+      <ThermalStrip s={s} unit={unit} onOpen={openDetail} onOpenTemps={boards.some(b => b.id === 'temps') ? () => pickBoard('temps') : undefined} tempsActive={view.board.id === 'temps'} />
 
       {!connected && (
         <div class="banner stale" role="status"><Icon name="stale" />Connection to RackLume lost — showing data from {clock(new Date(view.at), view.settings.clock24h)} ({age(view.at)}). Reconnecting…</div>
@@ -317,26 +360,41 @@ export function Wallboard({ role, onUnauthorized }: { role: string; onUnauthoriz
         <div class="banner stale" role="status"><Icon name="stale" />Not responding: {view.sources.failed!.join(', ')} — affected devices show as stale.</div>
       )}
 
-      <div class={`wb-main ${rackLayout ? 'with-rack' : ''}`}>
-        {rackLayout && <RackView rack={view.rack!} devices={byId} unit={unit} highlight={focusedId} onOpen={openDetail} />}
-        <main ref={areaRef} class={`board ${wall ? 'grid' : 'flow'}`} aria-label={view.board.name}
-          style={wall ? { gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`, opacity: connected ? 1 : .7 } : { gridTemplateColumns: `repeat(${flowCols}, minmax(0, 1fr))` }}>
-          {cells.length === 0 && (
-            <div class="empty" style={{ gridColumn: '1 / -1', gridRow: '1 / -1' }}>
-              <Icon name={view.board.filter.problems ? 'ok' : 'grid'} />
-              <b>{view.board.filter.problems ? 'Nothing needs attention' : 'No devices on this board'}</b>
-              {role === 'admin' && !view.board.filter.problems && <span class="muted">Add integrations or edit this board in Administration.</span>}
-            </div>
-          )}
-          {tiles}
-        </main>
-      </div>
+      {isTempsLayout ? (
+        <div class="wb-main">
+          <TempsView
+            unit={unit}
+            clock24h={view.settings.clock24h}
+            wall={wall}
+            role={role}
+            thermal={view.settings.thermal}
+            page={pg}
+            onPages={setTempsPages}
+            onOpenDevice={openDetail}
+          />
+        </div>
+      ) : (
+        <div class={`wb-main ${rackLayout ? 'with-rack' : ''}`}>
+          {rackLayout && <RackView rack={view.rack!} devices={byId} unit={unit} highlight={focusedId} onOpen={openDetail} />}
+          <main ref={areaRef} class={`board ${wall ? 'grid' : 'flow'}`} aria-label={view.board.name}
+            style={wall ? { gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`, opacity: connected ? 1 : .7 } : { gridTemplateColumns: `repeat(${flowCols}, minmax(0, 1fr))` }}>
+            {cells.length === 0 && (
+              <div class="empty" style={{ gridColumn: '1 / -1', gridRow: '1 / -1' }}>
+                <Icon name={view.board.filter.problems ? 'ok' : 'grid'} />
+                <b>{view.board.filter.problems ? 'Nothing needs attention' : 'No devices on this board'}</b>
+                {role === 'admin' && !view.board.filter.problems && <span class="muted">Add integrations or edit this board in Administration.</span>}
+              </div>
+            )}
+            {tiles}
+          </main>
+        </div>
+      )}
 
       <footer class="wb-foot">
         <Ticker problems={problems} onOpen={openDetail} />
         {wall && (
-          <span class="pager" aria-label={`${view.board.name}, page ${pg + 1} of ${pages.length}`}>
-            {pages.length > 1 && pages.map((_, i) => <i key={i} class={i === pg ? 'on' : ''} />)}
+          <span class="pager" aria-label={`${view.board.name}, page ${pg + 1} of ${totalPages}`}>
+            {totalPages > 1 && Array.from({ length: totalPages }, (_, i) => <i key={i} class={i === pg ? 'on' : ''} />)}
             {paused && <span><Icon name="pause" />paused</span>}
           </span>
         )}

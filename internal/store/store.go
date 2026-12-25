@@ -306,6 +306,25 @@ func applyDefaults(st *State) {
 		}
 		st.Settings.DefaultsRev = 2
 	}
+	if st.Settings.DefaultsRev < 3 {
+		// v3 adds the dedicated Temperatures line-graph board right after Overview.
+		if !hasBoard(st, "temps") {
+			idx := len(st.Boards)
+			for i, b := range st.Boards {
+				if b.ID == "overview" {
+					idx = i + 1
+					break
+				}
+			}
+			out := make([]Board, 0, len(st.Boards)+1)
+			out = append(out, st.Boards[:idx]...)
+			out = append(out, tempsBoard())
+			out = append(out, st.Boards[idx:]...)
+			st.Boards = out
+		}
+		st.Settings.DefaultsRev = 3
+	}
+	applyThermalDefaults(&st.Settings.Thermal)
 	if len(st.Racks) == 0 {
 		st.Racks = []Rack{{ID: "main", Name: "Main rack", Units: 24}}
 	}
@@ -357,12 +376,61 @@ func hasBoard(st *State, id string) bool {
 }
 
 // DefaultsRev is the current built-in defaults revision.
-const DefaultsRev = 2
+const DefaultsRev = 3
 
 var defaultSummary = []string{"online", "alerts", "ambient", "humidity", "hottest", "ups"}
 
+func applyThermalDefaults(t *ThermalConfig) {
+	if t.RetentionHours <= 0 {
+		t.RetentionHours = 24
+	}
+	if t.RetentionHours > 168 {
+		t.RetentionHours = 168
+	}
+	if t.SampleIntervalSec <= 0 {
+		t.SampleIntervalSec = 60
+	}
+	if t.SampleIntervalSec < 10 {
+		t.SampleIntervalSec = 10
+	}
+	if t.SampleIntervalSec > 600 {
+		t.SampleIntervalSec = 600
+	}
+	if t.DefaultWindowHours <= 0 {
+		t.DefaultWindowHours = 24
+	}
+	if t.DefaultWindowHours > t.RetentionHours {
+		t.DefaultWindowHours = t.RetentionHours
+	}
+	if t.DefaultMode != "simple" && t.DefaultMode != "detail" {
+		t.DefaultMode = "simple"
+	}
+	if t.GroupBy != "device" && t.GroupBy != "role" && t.GroupBy != "overlay" {
+		t.GroupBy = "device"
+	}
+	if t.IncludeDrives == nil {
+		t.IncludeDrives = BoolPtr(true)
+	}
+	if t.ShowThresholds == nil {
+		t.ShowThresholds = BoolPtr(true)
+	}
+	if t.TVCycleBoards == nil {
+		t.TVCycleBoards = BoolPtr(true)
+	}
+	if t.TVRotateSec <= 0 {
+		t.TVRotateSec = 25
+	}
+	if len(t.TVCycleList) == 0 {
+		t.TVCycleList = []string{"rack", "overview", "temps"}
+	}
+}
+
 func rackBoard() Board {
 	return Board{ID: "rack", Name: "Rack", Mode: "auto", Layout: "rack", RackID: "main", Summary: defaultSummary, BuiltIn: true}
+}
+
+func tempsBoard() Board {
+	return Board{ID: "temps", Name: "Temperatures", Mode: "auto", Layout: "temps", RotateS: 25, Summary: defaultSummary, BuiltIn: true}
 }
 
 func servicesBoard() Board {
@@ -375,6 +443,7 @@ func DefaultBoards() []Board {
 	return []Board{
 		rackBoard(),
 		{ID: "overview", Name: "Overview", Mode: "auto", Summary: sum, RotateS: 20, BuiltIn: true},
+		tempsBoard(),
 		{ID: "servers", Name: "Servers", Mode: "auto", Filter: BoardFilter{Kinds: []string{"server", "bmc"}}, Summary: sum, BuiltIn: true},
 		{ID: "storage", Name: "Storage", Mode: "auto", Filter: BoardFilter{Kinds: []string{"storage"}}, Summary: sum, BuiltIn: true},
 		{ID: "network", Name: "Network", Mode: "auto", Filter: BoardFilter{Kinds: []string{"network"}}, Summary: sum, BuiltIn: true},

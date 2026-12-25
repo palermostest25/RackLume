@@ -367,10 +367,102 @@ struct Rack: Codable, Identifiable, Sendable {
     let slots: [RackSlot]?
 }
 
+struct ThermalConfig: Codable, Sendable {
+    var retentionHours: Int
+    var sampleIntervalSec: Int
+    var defaultWindowHours: Int
+    var defaultMode: String
+    var groupBy: String
+    var includeDrives: Bool?
+    var includeHidden: Bool?
+    var showThresholds: Bool?
+    var pinnedSensors: [String]?
+    var hiddenSensors: [String]?
+    var tvCycleBoards: Bool?
+    var tvCycleList: [String]?
+    var tvRotateSec: Int?
+
+    static let defaultValue = ThermalConfig(
+        retentionHours: 24,
+        sampleIntervalSec: 60,
+        defaultWindowHours: 24,
+        defaultMode: "simple",
+        groupBy: "device",
+        includeDrives: true,
+        includeHidden: false,
+        showThresholds: true,
+        pinnedSensors: [],
+        hiddenSensors: [],
+        tvCycleBoards: true,
+        tvCycleList: ["rack", "overview", "temps"],
+        tvRotateSec: 25
+    )
+}
+
+struct TempSample: Codable, Sendable, Identifiable {
+    let t: Int64
+    let v: Double
+    var id: Int64 { t }
+}
+
+struct TempSeriesMeta: Codable, Sendable, Identifiable {
+    let key: String
+    let deviceId: String
+    let deviceName: String
+    let deviceKind: String
+    let sensorId: String
+    let label: String
+    let role: String
+    let primary: Bool?
+    let hidden: Bool?
+    let diskType: String?
+    let warn: Double?
+    let crit: Double?
+    let status: String
+    var id: String { key }
+}
+
+struct TempSeriesOut: Codable, Sendable, Identifiable {
+    let key: String
+    let deviceId: String
+    let deviceName: String
+    let deviceKind: String
+    let sensorId: String
+    let label: String
+    let role: String
+    let primary: Bool?
+    let hidden: Bool?
+    let diskType: String?
+    let warn: Double?
+    let crit: Double?
+    let status: String
+    let pinned: Bool?
+    let current: Double?
+    let min: Double?
+    let max: Double?
+    let avg: Double?
+    let delta: Double?
+    let points: [TempSample]
+    var id: String { key }
+}
+
+struct TempHistoryResponse: Codable, Sendable {
+    let from: Int64
+    let to: Int64
+    let hours: Int
+    let retentionHours: Int
+    let sampleIntervalSec: Int
+    let mode: String
+    let series: [TempSeriesOut]
+    let allSensors: [TempSeriesMeta]?
+    let config: ThermalConfig?
+}
+
 struct ViewSettings: Codable, Sendable {
     let tempUnit: String
     let clock24h: Bool
     let theme: String
+    let thermal: ThermalConfig?
 }
 
 struct SourcesSummary: Codable, Sendable {
@@ -415,6 +507,9 @@ struct HistoryPoint: Codable, Identifiable, Sendable {
 struct DeviceDetailResponse: Codable, Sendable {
     let device: CardDevice
     let history: [HistoryPoint]?
+    let tempSeries: [TempSeriesOut]?
+    let hours: Int?
+    let retentionHours: Int?
     let sources: [SourceRef]?
     let link: String?
     let demo: Bool?

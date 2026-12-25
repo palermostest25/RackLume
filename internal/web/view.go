@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -575,9 +576,10 @@ type RackView struct {
 
 // PublicSettings are the settings wallboards need.
 type PublicSettings struct {
-	TempUnit string `json:"tempUnit"`
-	Clock24h bool   `json:"clock24h"`
-	Theme    string `json:"theme"`
+	TempUnit string              `json:"tempUnit"`
+	Clock24h bool                `json:"clock24h"`
+	Theme    string              `json:"theme"`
+	Thermal  store.ThermalConfig `json:"thermal"`
 }
 
 // BoardRef is a board link.
@@ -627,7 +629,7 @@ func (s *Server) buildView(p *principal, boardID string) (*ViewPayload, error) {
 		board = &st.Boards[0]
 	}
 	out := &ViewPayload{Version: v.Version, At: v.At, Site: st.Settings.SiteName, Demo: v.Demo, Board: *board, Role: p.Role,
-		Settings: PublicSettings{TempUnit: st.Settings.TempUnit, Clock24h: st.Settings.Clock24h, Theme: st.Settings.Theme}}
+		Settings: PublicSettings{TempUnit: st.Settings.TempUnit, Clock24h: st.Settings.Clock24h, Theme: st.Settings.Theme, Thermal: st.Settings.Thermal}}
 	for _, b := range st.Boards {
 		out.Boards = append(out.Boards, BoardRef{ID: b.ID, Name: b.Name})
 	}
@@ -854,7 +856,35 @@ func (s *Server) handleDevice(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(d.ID, "pulse:") {
 		link = st.Settings.PulsePublicURL
 	}
-	writeJSON(w, 200, map[string]any{"device": d, "history": s.eng.History(d.ID), "sources": srcs, "link": link, "demo": v.Demo})
+	hours := st.Settings.Thermal.DefaultWindowHours
+	if hours <= 0 {
+		hours = 24
+	}
+	if hs := r.URL.Query().Get("hours"); hs != "" {
+		if n, err := strconv.Atoi(hs); err == nil && n > 0 {
+			hours = n
+		}
+	}
+	since := time.Now().Add(-time.Duration(hours) * time.Hour).Unix()
+	temps := s.eng.QueryTemps(engine.TempQuery{
+		Hours:         hours,
+		Mode:          "detail",
+		DeviceID:      d.ID,
+		IncludeHidden: true,
+		IncludeDrives: st.Settings.Thermal.IncludeDrivesOn(),
+		MaxPoints:     300,
+		IgnoreHidden:  true,
+	})
+	writeJSON(w, 200, map[string]any{
+		"device":         d,
+		"history":        s.eng.HistorySince(d.ID, since),
+		"tempSeries":     temps.Series,
+		"hours":          temps.Hours,
+		"retentionHours": temps.RetentionHours,
+		"sources":        srcs,
+		"link":           link,
+		"demo":           v.Demo,
+	})
 }
 
 var _ = engine.Point{}

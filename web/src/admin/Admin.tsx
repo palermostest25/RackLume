@@ -12,6 +12,7 @@ import { Boards } from './Boards';
 import { Displays } from './Displays';
 import { SettingsPage, NotificationsPage } from './Settings';
 import { AddServer, LinksEditor, MobileApp, RackEditor, TVApp } from './Setup';
+import { ThermalAdmin } from './ThermalAdmin';
 
 const PAGES = [
   { path: '/admin', label: 'Overview', icon: 'home', sect: '' },
@@ -19,6 +20,7 @@ const PAGES = [
   { path: '/admin/integrations', label: 'Integrations', icon: 'plug', sect: '' },
   { path: '/admin/devices', label: 'Devices', icon: 'server', sect: '' },
   { path: '/admin/rack', label: 'Rack', icon: 'rack', sect: 'Show' },
+  { path: '/admin/thermal', label: 'Temperatures', icon: 'thermometer', sect: '' },
   { path: '/admin/boards', label: 'Boards', icon: 'grid', sect: '' },
   { path: '/admin/displays', label: 'Displays', icon: 'tv', sect: '' },
   { path: '/admin/tv', label: 'Google TV app', icon: 'tv', sect: '' },
@@ -61,6 +63,7 @@ export function Admin({ session, onLogout }: { session: Session; onLogout: () =>
         {page.path === '/admin/settings' && <SettingsPage />}
         {page.path === '/admin/add' && <AddServer />}
         {page.path === '/admin/rack' && <RackEditor />}
+        {page.path === '/admin/thermal' && <ThermalAdmin />}
         {page.path === '/admin/links' && <LinksEditor />}
         {page.path === '/admin/tv' && <TVApp />}
         {page.path === '/admin/mobile' && <MobileApp />}

@@ -605,9 +605,143 @@ final class Models {
         }
     }
 
+    static final class ThermalConfig {
+        int retentionHours = 24;
+        int sampleIntervalSec = 60;
+        int defaultWindowHours = 24;
+        String defaultMode = "simple";
+        String groupBy = "device";
+        boolean includeDrives = true;
+        boolean includeHidden = false;
+        boolean showThresholds = true;
+        boolean tvCycleBoards = true;
+        int tvRotateSec = 25;
+        List<String> pinnedSensors = new ArrayList<>();
+        List<String> hiddenSensors = new ArrayList<>();
+        List<String> tvCycleList = new ArrayList<>();
+
+        static ThermalConfig parse(JSONObject o) {
+            ThermalConfig c = new ThermalConfig();
+            if (o == null) return c;
+            c.retentionHours = o.optInt("retentionHours", 24);
+            c.sampleIntervalSec = o.optInt("sampleIntervalSec", 60);
+            c.defaultWindowHours = o.optInt("defaultWindowHours", 24);
+            c.defaultMode = o.optString("defaultMode", "simple");
+            c.groupBy = o.optString("groupBy", "device");
+            c.includeDrives = o.optBoolean("includeDrives", true);
+            c.includeHidden = o.optBoolean("includeHidden", false);
+            c.showThresholds = o.optBoolean("showThresholds", true);
+            c.tvCycleBoards = o.optBoolean("tvCycleBoards", true);
+            c.tvRotateSec = o.optInt("tvRotateSec", 25);
+            parseStrList(o.optJSONArray("pinnedSensors"), c.pinnedSensors);
+            parseStrList(o.optJSONArray("hiddenSensors"), c.hiddenSensors);
+            parseStrList(o.optJSONArray("tvCycleList"), c.tvCycleList);
+            return c;
+        }
+
+        private static void parseStrList(JSONArray a, List<String> out) {
+            if (a == null) return;
+            for (int i = 0; i < a.length(); i++) {
+                String s = a.optString(i, "");
+                if (!s.isEmpty()) out.add(s);
+            }
+        }
+
+        JSONObject toJSON() throws Exception {
+            JSONObject o = new JSONObject();
+            o.put("retentionHours", retentionHours);
+            o.put("sampleIntervalSec", sampleIntervalSec);
+            o.put("defaultWindowHours", defaultWindowHours);
+            o.put("defaultMode", defaultMode);
+            o.put("groupBy", groupBy);
+            o.put("includeDrives", includeDrives);
+            o.put("includeHidden", includeHidden);
+            o.put("showThresholds", showThresholds);
+            o.put("tvCycleBoards", tvCycleBoards);
+            o.put("tvRotateSec", tvRotateSec);
+            if (!pinnedSensors.isEmpty()) o.put("pinnedSensors", new JSONArray(pinnedSensors));
+            if (!hiddenSensors.isEmpty()) o.put("hiddenSensors", new JSONArray(hiddenSensors));
+            if (!tvCycleList.isEmpty()) o.put("tvCycleList", new JSONArray(tvCycleList));
+            return o;
+        }
+    }
+
+    static final class TempSample {
+        long t;
+        double v;
+        static TempSample parse(JSONObject o) {
+            TempSample s = new TempSample();
+            s.t = o.optLong("t", 0);
+            s.v = o.optDouble("v", 0);
+            return s;
+        }
+    }
+
+    static final class TempSeries {
+        String key, deviceId, deviceName, deviceKind, sensorId, label, role, status;
+        boolean primary, hidden, pinned;
+        Double warn, crit, current, min, max, avg, delta;
+        List<TempSample> points = new ArrayList<>();
+
+        static TempSeries parse(JSONObject o) {
+            TempSeries s = new TempSeries();
+            s.key = o.optString("key", "");
+            s.deviceId = o.optString("deviceId", "");
+            s.deviceName = o.optString("deviceName", "");
+            s.deviceKind = o.optString("deviceKind", "");
+            s.sensorId = o.optString("sensorId", "");
+            s.label = o.optString("label", "");
+            s.role = o.optString("role", "");
+            s.status = o.optString("status", "ok");
+            s.primary = o.optBoolean("primary", false);
+            s.hidden = o.optBoolean("hidden", false);
+            s.pinned = o.optBoolean("pinned", false);
+            s.warn = optDouble(o, "warn");
+            s.crit = optDouble(o, "crit");
+            s.current = optDouble(o, "current");
+            s.min = optDouble(o, "min");
+            s.max = optDouble(o, "max");
+            s.avg = optDouble(o, "avg");
+            s.delta = optDouble(o, "delta");
+            JSONArray pa = o.optJSONArray("points");
+            if (pa != null) for (int i = 0; i < pa.length(); i++) {
+                JSONObject x = pa.optJSONObject(i); if (x != null) s.points.add(TempSample.parse(x));
+            }
+            return s;
+        }
+    }
+
+    static final class TempHistoryResponse {
+        long from, to;
+        int hours, retentionHours, sampleIntervalSec;
+        String mode;
+        List<TempSeries> series = new ArrayList<>();
+        int totalSensors;
+        ThermalConfig config = new ThermalConfig();
+
+        static TempHistoryResponse parse(JSONObject o) {
+            TempHistoryResponse r = new TempHistoryResponse();
+            r.from = o.optLong("from", 0);
+            r.to = o.optLong("to", 0);
+            r.hours = o.optInt("hours", 24);
+            r.retentionHours = o.optInt("retentionHours", 24);
+            r.sampleIntervalSec = o.optInt("sampleIntervalSec", 60);
+            r.mode = o.optString("mode", "simple");
+            JSONArray sa = o.optJSONArray("series");
+            if (sa != null) for (int i = 0; i < sa.length(); i++) {
+                JSONObject x = sa.optJSONObject(i); if (x != null) r.series.add(TempSeries.parse(x));
+            }
+            JSONArray all = o.optJSONArray("allSensors");
+            r.totalSensors = all != null ? all.length() : r.series.size();
+            r.config = ThermalConfig.parse(o.optJSONObject("config"));
+            return r;
+        }
+    }
+
     static final class ViewPayload {
         String at, site, role, tempUnit, boardId, boardName, boardLayout;
         boolean demo;
+        ThermalConfig thermal = new ThermalConfig();
         List<BoardRef> boards = new ArrayList<>();
         List<Device> devices = new ArrayList<>();
         Summary summary = new Summary();
@@ -630,6 +764,7 @@ final class Models {
             v.demo = o.optBoolean("demo", false);
             JSONObject st = o.optJSONObject("settings");
             v.tempUnit = st != null ? st.optString("tempUnit", "C") : "C";
+            if (st != null && st.has("thermal")) v.thermal = ThermalConfig.parse(st.optJSONObject("thermal"));
             JSONObject bd = o.optJSONObject("board");
             if (bd != null) {
                 v.boardId = bd.optString("id", "");
@@ -685,6 +820,9 @@ final class Models {
     static final class DeviceDetail {
         Device device;
         List<HistoryPoint> history = new ArrayList<>();
+        List<TempSeries> tempSeries = new ArrayList<>();
+        int hours = 24;
+        int retentionHours = 24;
         List<SourceRef> sources = new ArrayList<>();
         String link;
 
@@ -693,9 +831,15 @@ final class Models {
             JSONObject dev = o.optJSONObject("device");
             if (dev != null) dd.device = Device.parse(dev);
             dd.link = optStr(o, "link");
+            dd.hours = o.optInt("hours", 24);
+            dd.retentionHours = o.optInt("retentionHours", 24);
             JSONArray ha = o.optJSONArray("history");
             if (ha != null) for (int i = 0; i < ha.length(); i++) {
                 JSONObject x = ha.optJSONObject(i); if (x != null) dd.history.add(HistoryPoint.parse(x));
+            }
+            JSONArray ta = o.optJSONArray("tempSeries");
+            if (ta != null) for (int i = 0; i < ta.length(); i++) {
+                JSONObject x = ta.optJSONObject(i); if (x != null) dd.tempSeries.add(TempSeries.parse(x));
             }
             JSONArray sa = o.optJSONArray("sources");
             if (sa != null) for (int i = 0; i < sa.length(); i++) {

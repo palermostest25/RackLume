@@ -155,4 +155,74 @@ final class RackLumeTests: XCTestCase {
         XCTAssertEqual(RLTheme.formatBitsPerSec(125_000_000), "1.00 Gbps")
         XCTAssertEqual(RLTheme.formatDuration(90061), "1d 1h")
     }
+
+    func testDecodeTempHistoryResponse() throws {
+        let json = """
+        {
+          "from": 1700000000,
+          "to": 1700086400,
+          "hours": 24,
+          "retentionHours": 48,
+          "sampleIntervalSec": 60,
+          "mode": "simple",
+          "series": [
+            {
+              "key": "env:rack/amb",
+              "deviceId": "env:rack",
+              "deviceName": "Rack air",
+              "deviceKind": "environment",
+              "sensorId": "amb",
+              "label": "Rack air",
+              "role": "ambient",
+              "primary": true,
+              "warn": 35,
+              "crit": 42,
+              "status": "ok",
+              "current": 31.8,
+              "min": 28.4,
+              "max": 33.1,
+              "avg": 30.6,
+              "delta": 1.2,
+              "points": [
+                { "t": 1700000000, "v": 30.6 },
+                { "t": 1700086400, "v": 31.8 }
+              ]
+            }
+          ],
+          "allSensors": [
+            {
+              "key": "env:rack/amb",
+              "deviceId": "env:rack",
+              "deviceName": "Rack air",
+              "deviceKind": "environment",
+              "sensorId": "amb",
+              "label": "Rack air",
+              "role": "ambient",
+              "primary": true,
+              "status": "ok"
+            }
+          ],
+          "config": {
+            "retentionHours": 48,
+            "sampleIntervalSec": 60,
+            "defaultWindowHours": 24,
+            "defaultMode": "simple",
+            "groupBy": "device",
+            "includeDrives": true,
+            "includeHidden": false,
+            "showThresholds": true,
+            "tvCycleBoards": true,
+            "tvCycleList": ["rack", "overview", "temps"],
+            "tvRotateSec": 25
+          }
+        }
+        """
+        let data = try XCTUnwrap(json.data(using: .utf8))
+        let res = try JSONDecoder().decode(TempHistoryResponse.self, from: data)
+        XCTAssertEqual(res.hours, 24)
+        XCTAssertEqual(res.retentionHours, 48)
+        XCTAssertEqual(res.series.count, 1)
+        XCTAssertEqual(res.series[0].current, 31.8)
+        XCTAssertEqual(res.config?.tvCycleList, ["rack", "overview", "temps"])
+    }
 }

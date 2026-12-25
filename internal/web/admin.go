@@ -127,9 +127,20 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	err := s.st.Update(func(st *store.State) error {
 		in.SiteName = strings.TrimSpace(in.SiteName)
+		if in.Thermal.RetentionHours == 0 {
+			in.Thermal = st.Settings.Thermal
+		} else if err := validateThermalConfig(&in.Thermal); err != nil {
+			return err
+		}
+		if in.DefaultsRev == 0 {
+			in.DefaultsRev = st.Settings.DefaultsRev
+		}
 		st.Settings = in
 		return nil
 	})
+	if err == nil && s.eng != nil {
+		s.eng.Kick()
+	}
 	respond(w, err)
 }
 

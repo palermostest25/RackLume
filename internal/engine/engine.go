@@ -67,6 +67,7 @@ type Engine struct {
 	view    *View
 	version uint64
 	hist    *History
+	temps   *TempHistory
 	subs    map[chan struct{}]struct{}
 	kick    chan struct{}
 	onView  []func(*View)
@@ -74,9 +75,32 @@ type Engine struct {
 
 // New creates an engine; call Run to start it.
 func New(st *store.Store, lg *slog.Logger) *Engine {
-	e := &Engine{st: st, lg: lg, runners: map[string]*runner{}, hist: NewHistory(240, 30*time.Second), subs: map[chan struct{}]struct{}{}, kick: make(chan struct{}, 1)}
+	thCfg := st.Get().Settings.Thermal
+	retH := thCfg.RetentionHours
+	if retH <= 0 {
+		retH = 24
+	}
+	stepS := thCfg.SampleIntervalSec
+	if stepS <= 0 {
+		stepS = 60
+	}
+	maxPts := (retH * 3600) / stepS
+	if maxPts < 240 {
+		maxPts = 240
+	}
+	e := &Engine{
+		st:      st,
+		lg:      lg,
+		runners: map[string]*runner{},
+		hist:    NewHistory(maxPts, time.Duration(stepS)*time.Second),
+		temps:   NewTempHistory(retH, stepS, thCfg.IncludeDrivesOn()),
+		subs:    map[chan struct{}]struct{}{},
+		kick:    make(chan struct{}, 1),
+	}
 	e.view = &View{At: time.Now()}
-	e.hist.Load(e.historyPath(), time.Now())
+	now := time.Now()
+	e.hist.Load(e.historyPath(), now)
+	e.temps.Load(e.tempHistoryPath(), now)
 	st.OnChange(func() { e.Kick() })
 	return e
 }
@@ -131,10 +155,22 @@ func (e *Engine) historyPath() string {
 	return filepath.Join(e.st.Dir(), "history.json")
 }
 
+func (e *Engine) tempHistoryPath() string {
+	if e.st == nil || e.st.Dir() == "" {
+		return ""
+	}
+	return filepath.Join(e.st.Dir(), "temp-history.json.gz")
+}
+
 func (e *Engine) saveHistory() {
 	if p := e.historyPath(); p != "" {
 		if err := e.hist.Save(p); err != nil {
 			e.lg.Warn("save history", "err", err)
+		}
+	}
+	if p := e.tempHistoryPath(); p != "" {
+		if err := e.temps.Save(p); err != nil {
+			e.lg.Warn("save temp history", "err", err)
 		}
 	}
 }
@@ -155,6 +191,15 @@ func integrationHash(in store.Integration, sec *store.Secrets) string {
 
 func (e *Engine) reconcile(ctx context.Context) {
 	st := e.st.Get()
+	thCfg := st.Settings.Thermal
+	if thCfg.RetentionHours > 0 && thCfg.SampleIntervalSec > 0 {
+		maxPts := (thCfg.RetentionHours * 3600) / thCfg.SampleIntervalSec
+		if maxPts < 240 {
+			maxPts = 240
+		}
+		e.hist.Configure(maxPts, time.Duration(thCfg.SampleIntervalSec)*time.Second)
+		e.temps.Configure(thCfg.RetentionHours, thCfg.SampleIntervalSec, thCfg.IncludeDrivesOn())
+	}
 	sec := e.st.Secrets()
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -266,6 +311,16 @@ func (e *Engine) View() *View {
 // History returns history points for a device.
 func (e *Engine) History(id string) []Point { return e.hist.Get(id) }
 
+// HistorySince returns history points for a device since sinceUnix.
+func (e *Engine) HistorySince(id string, sinceUnix int64) []Point {
+	return e.hist.GetSince(id, sinceUnix)
+}
+
+// QueryTemps returns logged rack-wide temperature series for line graphs.
+func (e *Engine) QueryTemps(q TempQuery) TempQueryResult {
+	return e.temps.Query(q, time.Now())
+}
+
 // Spark returns recent per-metric samples for card sparklines.
 func (e *Engine) Spark(id string, n int) map[string][]float64 { return e.hist.Spark(id, n) }
 
@@ -321,6 +376,7 @@ func (e *Engine) compose() {
 	visible, hidden, merged := Compose(all, st, now)
 	for _, d := range visible {
 		e.hist.Add(d, now)
+		e.temps.Add(d, now)
 	}
 	v := &View{At: now, Demo: isDemo, Devices: visible, Hidden: hidden, Merged: merged, Integrations: statuses}
 

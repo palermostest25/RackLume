@@ -14,17 +14,23 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
-/** Full native device inspector: 2-hour history sparklines, sensors, disks, volumes, containers, checks, facts. */
+/** Full native device inspector: 24–48h multi-sensor temp line graphs, history sparklines, sensors, disks, volumes, containers, checks, facts. */
 public final class DeviceDetailActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private LinearLayout body;
     private TextView titleView;
     private String deviceId;
     private String tempUnit = "C";
+    private int selectedHours = 24;
+    private boolean showAllSensors = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,7 +88,7 @@ public final class DeviceDetailActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    final Models.DeviceDetail dd = ApiClient.fetchDevice(base, cookie, deviceId);
+                    final Models.DeviceDetail dd = ApiClient.fetchDevice(base, cookie, deviceId, selectedHours);
                     main.post(new Runnable() {
                         @Override public void run() { render(dd); }
                     });
@@ -204,8 +210,13 @@ public final class DeviceDetailActivity extends Activity {
             if (d.ups.outputV != null) addRow(sec, "Output voltage", String.format(Locale.US, "%.1f V", d.ups.outputV), Theme.TEXT);
         }
 
-        // History sparklines (2h)
-        renderHistory(dd.history);
+        // Multi-sensor temperature line graph (24-48h configurable)
+        if (!dd.tempSeries.isEmpty()) {
+            renderTempLines(dd);
+        }
+
+        // History sparklines
+        renderHistory(dd.history, dd.hours);
 
         // Temperatures, Fans, Power, Other sensors
         if (!d.temps.isEmpty()) {
@@ -343,7 +354,87 @@ public final class DeviceDetailActivity extends Activity {
         parent.addView(Theme.progressBar(this, pct, color));
     }
 
-    private void renderHistory(List<Models.HistoryPoint> pts) {
+    private void renderTempLines(final Models.DeviceDetail dd) {
+        final List<Models.TempSeries> filtered = new ArrayList<>();
+        int hiddenCount = 0;
+        for (Models.TempSeries s : dd.tempSeries) {
+            if (s.hidden) hiddenCount++;
+            if (showAllSensors || !s.hidden) filtered.add(s);
+        }
+        LinearLayout sec = section("Temperature graph (" + dd.hours + "h)");
+
+        // Window chips + All sensors toggle
+        LinearLayout ctrl = new LinearLayout(this);
+        ctrl.setOrientation(LinearLayout.HORIZONTAL);
+        ctrl.setPadding(0, 0, 0, Theme.dp(this, 8));
+        int[] opts = {2, 6, 12, 24, 36, 48};
+        for (final int h : opts) {
+            if (h > Math.max(24, dd.retentionHours)) continue;
+            boolean on = (selectedHours == h);
+            TextView chip = Theme.text(this, h + "h", 12f, on ? 0xFF081012 : Theme.MUTED, true);
+            chip.setBackground(Theme.card(this, on ? Theme.TEAL : Theme.SURFACE_ALT, on ? 0 : Theme.BORDER, 8));
+            chip.setPadding(Theme.dp(this, 9), Theme.dp(this, 4), Theme.dp(this, 9), Theme.dp(this, 4));
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { selectedHours = h; load(); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = Theme.dp(this, 5);
+            ctrl.addView(chip, lp);
+        }
+        if (hiddenCount > 0) {
+            TextView allBtn = Theme.text(this, showAllSensors ? "Key only" : "All (+" + hiddenCount + ")", 11f, Theme.TEAL, true);
+            allBtn.setPadding(Theme.dp(this, 8), Theme.dp(this, 4), Theme.dp(this, 6), Theme.dp(this, 4));
+            allBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showAllSensors = !showAllSensors; render(dd); }
+            });
+            ctrl.addView(allBtn);
+        }
+        sec.addView(ctrl);
+
+        final TextView scrubTv = Theme.mono(this, "Drag across graph to inspect timestamps", 11f, Theme.MUTED, false);
+        scrubTv.setPadding(0, 0, 0, Theme.dp(this, 4));
+        sec.addView(scrubTv);
+
+        long nowSec = System.currentTimeMillis() / 1000L;
+        long fromSec = nowSec - (long) dd.hours * 3600L;
+        final Set<String> hiddenKeys = new HashSet<>();
+        final MultiLineChartView chart = new MultiLineChartView(this);
+        chart.setData(filtered, fromSec, nowSec, tempUnit, true, hiddenKeys);
+        chart.setScrubListener(new MultiLineChartView.ScrubListener() {
+            @Override public void onScrub(Long unixSec) {
+                if (unixSec == null) {
+                    scrubTv.setText("Drag across graph to inspect timestamps");
+                    scrubTv.setTextColor(Theme.MUTED);
+                    return;
+                }
+                SimpleDateFormat fmt = new SimpleDateFormat("EEE HH:mm", Locale.US);
+                StringBuilder sb = new StringBuilder(fmt.format(new Date(unixSec * 1000L)));
+                int shown = 0;
+                for (Models.TempSeries s : filtered) {
+                    if (hiddenKeys.contains(s.key) || shown >= 4) continue;
+                    double v = MultiLineChartView.nearestValue(s.points, unixSec);
+                    if (!Double.isNaN(v)) {
+                        sb.append(" · ").append(s.label).append(" ").append(Theme.formatTemp(v, tempUnit));
+                        shown++;
+                    }
+                }
+                scrubTv.setText(sb.toString());
+                scrubTv.setTextColor(Theme.TEAL);
+            }
+        });
+        sec.addView(chart, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(this, 190)));
+
+        // Sensor legend rows
+        for (int i = 0; i < filtered.size(); i++) {
+            Models.TempSeries s = filtered.get(i);
+            int col = MultiLineChartView.PALETTE[i % MultiLineChartView.PALETTE.length];
+            String right = (s.current != null ? Theme.formatTemp(s.current, tempUnit) : "—")
+                    + (s.min != null && s.max != null ? "  (" + Theme.formatTemp(s.min, tempUnit) + "–" + Theme.formatTemp(s.max, tempUnit) + ")" : "");
+            addRow(sec, "■ " + s.label, right, col);
+        }
+    }
+
+    private void renderHistory(List<Models.HistoryPoint> pts, int hours) {
         if (pts == null || pts.size() < 2) return;
         List<SparkCardSpec> specs = new ArrayList<>();
         addSeries(specs, pts, "Temperature", Theme.WARN, SparklineView.Domain.TEMP, true, 0);
@@ -356,7 +447,7 @@ public final class DeviceDetailActivity extends Activity {
         addSeries(specs, pts, "UPS Load", Theme.WARN, SparklineView.Domain.PERCENT, false, 7);
         if (specs.isEmpty()) return;
 
-        LinearLayout sec = section("History (2 hours)");
+        LinearLayout sec = section("Metrics history (" + hours + "h)");
         for (SparkCardSpec sp : specs) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
