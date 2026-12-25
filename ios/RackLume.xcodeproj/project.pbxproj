@@ -1,0 +1,402 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* RackLumeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* RackLumeApp.swift */; };
+		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* ContentView.swift */; };
+		A10000030000000000000001 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* Models.swift */; };
+		A10000040000000000000001 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* Theme.swift */; };
+		A10000050000000000000001 /* RackLumeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* RackLumeClient.swift */; };
+		A10000060000000000000001 /* RackLumeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000001 /* RackLumeStore.swift */; };
+		A10000070000000000000001 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* SetupView.swift */; };
+		A10000080000000000000001 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000001 /* OverviewView.swift */; };
+		A10000090000000000000001 /* ThermalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* ThermalView.swift */; };
+		A10000100000000000000001 /* RackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000001 /* RackView.swift */; };
+		A10000110000000000000001 /* ProblemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* ProblemsView.swift */; };
+		A10000120000000000000001 /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000001 /* DeviceDetailView.swift */; };
+		A10000130000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* SettingsView.swift */; };
+		A10000140000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000001 /* Assets.xcassets */; };
+		A20000010000000000000001 /* RackLumeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* RackLumeTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D00000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000010000000000000001;
+			remoteInfo = RackLume;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		B10000010000000000000001 /* RackLumeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackLumeApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B10000050000000000000001 /* RackLumeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackLumeClient.swift; sourceTree = "<group>"; };
+		B10000060000000000000001 /* RackLumeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackLumeStore.swift; sourceTree = "<group>"; };
+		B10000070000000000000001 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		B10000080000000000000001 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		B10000090000000000000001 /* ThermalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalView.swift; sourceTree = "<group>"; };
+		B10000100000000000000001 /* RackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackView.swift; sourceTree = "<group>"; };
+		B10000110000000000000001 /* ProblemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemsView.swift; sourceTree = "<group>"; };
+		B10000120000000000000001 /* DeviceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDetailView.swift; sourceTree = "<group>"; };
+		B10000130000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000140000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000150000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000010000000000000001 /* RackLumeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackLumeTests.swift; sourceTree = "<group>"; };
+		F10000010000000000000001 /* RackLume.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RackLume.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000010000000000000001 /* RackLumeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RackLumeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E10000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E20000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000010000000000000001 /* RackLume */,
+				G20000010000000000000001 /* RackLumeTests */,
+				G30000010000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000010000000000000001 /* RackLume */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* RackLumeApp.swift */,
+				B10000020000000000000001 /* ContentView.swift */,
+				B10000030000000000000001 /* Models.swift */,
+				B10000040000000000000001 /* Theme.swift */,
+				B10000050000000000000001 /* RackLumeClient.swift */,
+				B10000060000000000000001 /* RackLumeStore.swift */,
+				B10000070000000000000001 /* SetupView.swift */,
+				B10000080000000000000001 /* OverviewView.swift */,
+				B10000090000000000000001 /* ThermalView.swift */,
+				B10000100000000000000001 /* RackView.swift */,
+				B10000110000000000000001 /* ProblemsView.swift */,
+				B10000120000000000000001 /* DeviceDetailView.swift */,
+				B10000130000000000000001 /* SettingsView.swift */,
+				B10000140000000000000001 /* Assets.xcassets */,
+				B10000150000000000000001 /* Info.plist */,
+			);
+			path = RackLume;
+			sourceTree = "<group>";
+		};
+		G20000010000000000000001 /* RackLumeTests */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000001 /* RackLumeTests.swift */,
+			);
+			path = RackLumeTests;
+			sourceTree = "<group>";
+		};
+		G30000010000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000001 /* RackLume.app */,
+				F20000010000000000000001 /* RackLumeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000010000000000000001 /* RackLume */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L10000010000000000000001 /* Build configuration list for PBXNativeTarget "RackLume" */;
+			buildPhases = (
+				E10000030000000000000001 /* Sources */,
+				E10000020000000000000001 /* Frameworks */,
+				E10000040000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RackLume;
+			productName = RackLume;
+			productReference = F10000010000000000000001 /* RackLume.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E20000010000000000000001 /* RackLumeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = L20000010000000000000001 /* Build configuration list for PBXNativeTarget "RackLumeTests" */;
+			buildPhases = (
+				E20000030000000000000001 /* Sources */,
+				E20000020000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C20000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = RackLumeTests;
+			productName = RackLumeTests;
+			productReference = F20000010000000000000001 /* RackLumeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E10000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E20000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = E10000010000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = L00000010000000000000001 /* Build configuration list for PBXProject "RackLume" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G00000010000000000000001;
+			productRefGroup = G30000010000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000010000000000000001 /* RackLume */,
+				E20000010000000000000001 /* RackLumeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E10000040000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000140000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E10000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* RackLumeApp.swift in Sources */,
+				A10000020000000000000001 /* ContentView.swift in Sources */,
+				A10000030000000000000001 /* Models.swift in Sources */,
+				A10000040000000000000001 /* Theme.swift in Sources */,
+				A10000050000000000000001 /* RackLumeClient.swift in Sources */,
+				A10000060000000000000001 /* RackLumeStore.swift in Sources */,
+				A10000070000000000000001 /* SetupView.swift in Sources */,
+				A10000080000000000000001 /* OverviewView.swift in Sources */,
+				A10000090000000000000001 /* ThermalView.swift in Sources */,
+				A10000100000000000000001 /* RackView.swift in Sources */,
+				A10000110000000000000001 /* ProblemsView.swift in Sources */,
+				A10000120000000000000001 /* DeviceDetailView.swift in Sources */,
+				A10000130000000000000001 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E20000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000010000000000000001 /* RackLumeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C20000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000010000000000000001 /* RackLume */;
+			targetProxy = C10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		M00000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		M00000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		M10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RackLume/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.racklume.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		M10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = RackLume/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.racklume.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		M20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.racklume.mobile.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RackLume.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RackLume";
+			};
+			name = Debug;
+		};
+		M20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.racklume.mobile.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RackLume.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RackLume";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		L00000010000000000000001 /* Build configuration list for PBXProject "RackLume" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				M00000010000000000000001 /* Debug */,
+				M00000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L10000010000000000000001 /* Build configuration list for PBXNativeTarget "RackLume" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				M10000010000000000000001 /* Debug */,
+				M10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		L20000010000000000000001 /* Build configuration list for PBXNativeTarget "RackLumeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				M20000010000000000000001 /* Debug */,
+				M20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D00000010000000000000001 /* Project object */;
+}

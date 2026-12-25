@@ -18,6 +18,7 @@ RackLume runs next to an unmodified [Pulse](https://github.com/rcourtman/Pulse) 
   - **HTTP / JSON sensors** for rack air temperature & humidity (Home Assistant, ESPHome, or the bundled read-only **Elitech USB logger** helper for both newer `246c:9001` HID and legacy serial models)
 - **Boards:** automatic or hand-picked device lists, auto-rotation, live preview at 720p/1080p, and export/import.
 - **Google TV / Android TV app** (`android/`): auto-discovers your server, lets the TV dim and sleep normally and returns to the wall when woken with the remote, updates directly from your RackLume server, and pairs by 6-character code (nothing to type on the TV, no tokens in URLs). Also supports remote reload/paging/pause and optional Fully Kiosk control.
+- **Native mobile apps** (`ios/` SwiftUI for iPhone/iPad + `android-mobile/` native APK for Android): live SSE telemetry, LAN auto-discovery, Admin login or 6-character display pairing, Wall / Thermal / Rack / Alerts / Settings tabs, native 2-hour history charts, quick links, and in-app Web Admin. Hosted directly by your server at `/mobile`.
 - **One-line host enrollment** (*Administration → Add a server*) to enroll new Linux hosts into Pulse, plus **device tuning** (rename, hide, operator-confirmed merges, primary temperature, per-sensor thresholds).
 - **Notifications** via ntfy or webhook for RackLume's own adapters. Pulse already alerts on its hosts, so you don't get duplicates.
 - **Demo mode**, shown only while nothing real is connected and always labelled **DEMO**.
@@ -182,15 +183,32 @@ Open `http://<host>:8080` in the TV's browser and approve the 6-character pairin
 
 See [docs/tv.md](docs/tv.md) for full details on the Google TV app (including signing key backups and self-updates), Fully Kiosk, Samsung/LG TVs, Chromecast and Raspberry Pi kiosk mode.
 
+### 7. Install the mobile apps (iOS & Android)
+
+RackLume includes native mobile apps for both Android and iPhone/iPad, and your server hosts their install page at `http://<host>:8080/mobile` (also linked under **Administration → Mobile apps**).
+
+#### Android (signed APK)
+
+1. Download `racklume-mobile.apk` from your server's `/mobile` page (or from [GitHub Releases](https://github.com/palermostest25/RackLume/releases)) and install it.
+2. Open **RackLume** — it scans Wi-Fi for your server automatically, or lets you type the server address.
+3. Sign in with your administrator password, or tap **Pair as display** and approve the 6-character code under **Administration → Displays**.
+4. New Android releases copied to `<RackLume data dir>/mobile/` are offered right inside **Settings → Check for updates**.
+
+#### iPhone & iPad (native SwiftUI app)
+
+1. **Sideload the unsigned IPA:** download `racklume-ios.ipa` from [GitHub Releases](https://github.com/palermostest25/RackLume/releases) (or your server's `/mobile` page) and install via **AltStore**, **SideStore**, **Feather**, or **Sideloadly**.
+2. **Or build directly in Xcode:** open `ios/RackLume.xcodeproj` in Xcode on macOS, choose your Apple ID signing team under **Signing & Capabilities**, select your iPhone/iPad, and press **Run**.
+3. Allow **Local Network** access on first launch so RackLume discovers your server on Wi-Fi and streams live updates.
+
 ---
 
 ## Day 2
 
 - **Upgrade:** pin versions in `.env`, then run `docker compose pull && docker compose up -d`. RackLume migrates its state file forward and keeps a backup. It refuses to start on state from a newer version. Bump Pulse only to a version listed as tested in `UPSTREAM.lock` or the release notes.
 - **Backup:**
-  - Back up the `racklume-data` volume. It holds `state.json`, encrypted `secrets.json`, `secret.key`, `history.json`, and published TV APKs (`tv/`).
+  - Back up the `racklume-data` volume. It holds `state.json`, encrypted `secrets.json`, `secret.key`, `history.json`, and published TV/mobile APKs (`tv/`, `mobile/`).
   - Back up `pulse-data` too.
-  - Back up `~/.config/racklume/tv-release.jks` and `tv-release.jks.pass` if you build the Google TV app yourself (Android requires the same signing key for in-place updates).
+  - Back up `~/.config/racklume/tv-release.jks` and `~/.config/racklume/mobile-release.jks` (plus their `.pass` files) if you build the Android apps yourself (Android requires the same signing key for in-place updates).
   - *Settings → Export* saves the config **without** secrets.
 - **Forgotten password or rename the admin:** `docker exec -it racklume racklume reset-admin` (add `--username NAME` to rename).
 - **Health:** `docker inspect --format '{{.State.Health.Status}}' racklume`, or `GET /api/health`.
@@ -220,8 +238,10 @@ See [docs/operations.md](docs/operations.md) for details, Elitech setup and trou
 cd web && npm ci && npm run dev                   # UI on :5173, proxies /api to :8080
 RACKLUME_DATA_DIR=./data go run ./cmd/racklume    # API on :8080
 (cd web && npm test) && go test ./...             # web + Go unit & contract tests
-python3 -m unittest deploy/agent/test_racklume_elitech.py   # Elitech reader tests
+python3 -m unittest deploy/agent/test_racklume_elitech.py deploy/checkmk/test_ntfy.py
 ./android/build.sh                                # build & sign the Google TV APK (JDK + Android SDK only)
+./android-mobile/build.sh                         # build & sign the Android phone APK (JDK + Android SDK only)
+./ios/build-ipa.sh                                # run iOS unit tests and build unsigned IPA (macOS + Xcode)
 ```
 
 `npm run build` embeds the UI into the Go binary (`internal/web/dist`). A plain `go build` without it still produces a working API with a "UI not built" page.

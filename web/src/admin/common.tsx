@@ -24,6 +24,7 @@ export interface AdminState {
   enrollments?: { id: string; name: string; hostname: string; kind: string; state: 'waiting' | 'used' | 'expired'; createdAt: string; expiresAt: string; usedAt?: string; usedFrom?: string }[];
   agent?: { pulseUrl: string; tokenSet: boolean; ready: boolean };
   tv?: { versionCode?: number; versionName?: string; sha256?: string; size?: number } | null;
+  mobile?: { versionCode?: number; versionName?: string; sha256?: string; size?: number; ios?: { versionName?: string; sha256?: string; size?: number } | null } | null;
 }
 
 /** Loads admin state; optionally refreshes on an interval. */

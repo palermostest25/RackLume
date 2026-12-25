@@ -83,6 +83,7 @@ func (s *Server) handleAdminState(w http.ResponseWriter, r *http.Request) {
 	sort.Slice(pend, func(i, j int) bool { return pend[i]["code"].(string) < pend[j]["code"].(string) })
 	_, agentOK := s.agentReady(st)
 	tvRel, _ := s.tvRelease()
+	mobileRel, _, _ := s.mobileRelease()
 	writeJSON(w, 200, map[string]any{
 		"settings":      st.Settings,
 		"admin":         map[string]any{"username": st.Admin.Username},
@@ -101,6 +102,7 @@ func (s *Server) handleAdminState(w http.ResponseWriter, r *http.Request) {
 		"enrollments":   enrollList(st),
 		"agent":         map[string]any{"pulseUrl": st.Settings.AgentPulseURL, "tokenSet": s.st.Secrets().Has("agent", "pulseToken"), "ready": agentOK},
 		"tv":            tvRel,
+		"mobile":        mobileRel,
 		"version":       s.cfg.Version,
 		"pulseVersion":  s.cfg.PulseVersion,
 	})

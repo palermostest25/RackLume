@@ -420,6 +420,131 @@ func (s *Server) handleTVPage(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, tvPage, ver, base, base)
 }
 
+// ---- Mobile apps (Android APK & iOS IPA) -----------------------------------
+
+func (s *Server) mobileDir() string {
+	if d := os.Getenv("RACKLUME_MOBILE_DIR"); d != "" {
+		return d
+	}
+	return filepath.Join(s.st.Dir(), "mobile")
+}
+
+type iosRelease struct {
+	VersionName string `json:"versionName,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+	Size        int64  `json:"size"`
+}
+
+type mobileRelease struct {
+	VersionCode int         `json:"versionCode"`
+	VersionName string      `json:"versionName"`
+	SHA256      string      `json:"sha256"`
+	Size        int64       `json:"size"`
+	IOS         *iosRelease `json:"ios,omitempty"`
+}
+
+func (s *Server) mobileRelease() (*mobileRelease, string, string) {
+	dir := s.mobileDir()
+	apk := filepath.Join(dir, "racklume-mobile.apk")
+	ipa := filepath.Join(dir, "racklume-ios.ipa")
+	apkFi, apkErr := os.Stat(apk)
+	ipaFi, ipaErr := os.Stat(ipa)
+	if apkErr != nil && ipaErr != nil {
+		return nil, "", ""
+	}
+	rel := &mobileRelease{}
+	if b, err := os.ReadFile(filepath.Join(dir, "release.json")); err == nil {
+		_ = json.Unmarshal(b, rel)
+	}
+	apkPath, ipaPath := "", ""
+	if apkErr == nil {
+		rel.Size = apkFi.Size()
+		apkPath = apk
+	}
+	if ipaErr == nil {
+		if rel.IOS == nil {
+			rel.IOS = &iosRelease{}
+		}
+		if rel.IOS.VersionName == "" {
+			rel.IOS.VersionName = rel.VersionName
+		}
+		rel.IOS.Size = ipaFi.Size()
+		ipaPath = ipa
+	}
+	return rel, apkPath, ipaPath
+}
+
+func (s *Server) handleMobileLatest(w http.ResponseWriter, r *http.Request) {
+	rel, _, _ := s.mobileRelease()
+	if rel == nil {
+		writeErr(w, 404, "no mobile app is published on this server")
+		return
+	}
+	writeJSON(w, 200, rel)
+}
+
+func (s *Server) handleMobileApk(w http.ResponseWriter, r *http.Request) {
+	_, path, _ := s.mobileRelease()
+	if path == "" {
+		http.Error(w, "The RackLume Android app has not been published on this server.", 404)
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
+	w.Header().Set("Content-Disposition", `attachment; filename="racklume-mobile.apk"`)
+	http.ServeFile(w, r, path)
+}
+
+func (s *Server) handleMobileIpa(w http.ResponseWriter, r *http.Request) {
+	_, _, path := s.mobileRelease()
+	if path == "" {
+		http.Error(w, "The RackLume iOS app has not been published on this server.", 404)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="racklume-ios.ipa"`)
+	http.ServeFile(w, r, path)
+}
+
+func (s *Server) handleMobilePage(w http.ResponseWriter, r *http.Request) {
+	rel, apkPath, ipaPath := s.mobileRelease()
+	base := baseURL(r, s.cfg.TrustProxy)
+	ver := "not published yet"
+	if rel != nil {
+		ver = firstNonEmpty(rel.VersionName, "available")
+	}
+	var btns strings.Builder
+	if apkPath != "" {
+		btns.WriteString(`<a class="btn" href="/mobile/racklume-mobile.apk">Download Android APK</a> `)
+	}
+	if ipaPath != "" {
+		btns.WriteString(`<a class="btn sec" href="/mobile/racklume-ios.ipa">Download iOS IPA</a> `)
+	}
+	btns.WriteString(`<a class="btn sec" href="/">Open web dashboard</a>`)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	fmt.Fprintf(w, mobilePage, ver, btns.String(), base, base)
+}
+
+const mobilePage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RackLume Mobile</title><style>
+body{font:16px/1.5 system-ui,sans-serif;background:#0b0d10;color:#e7e9ee;max-width:46rem;margin:2.5rem auto;padding:0 1.25rem}
+h1{font-size:1.6rem;margin:0 0 .25rem}h2{font-size:1.15rem;margin:1.6rem 0 .45rem}
+code,kbd{background:#181c22;padding:.12rem .38rem;border-radius:4px;font-size:.92em}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;margin:.9rem 0 1.2rem}
+a.btn{display:inline-block;background:#3fb8a8;color:#081012;padding:.72rem 1.1rem;border-radius:8px;text-decoration:none;font-weight:600}
+a.btn.sec{background:#181c22;color:#e7e9ee;border:1px solid #2b313c}
+li{margin:.38rem 0}.muted{color:#949ba8}</style></head><body>
+<h1>RackLume Mobile</h1><p class="muted">Version: %s</p>
+<div class="btns">%s</div>
+<h2>Android</h2><ol>
+<li>Download <code>racklume-mobile.apk</code> above and tap it to install (allow your browser to install unknown apps if prompted).</li>
+<li>Open <b>RackLume</b>. It finds your server on Wi-Fi automatically (or enter <code>%s</code>).</li>
+<li>Sign in with your administrator password, or tap <b>Pair as display</b> and approve the six-character code under <b>Administration → Displays</b>.</li>
+<li>New Android releases published on this server are offered in <b>Settings → Check for updates</b>.</li></ol>
+<h2>iPhone / iPad (iOS)</h2><ol>
+<li>If an unsigned <code>racklume-ios.ipa</code> is listed above, sideload it with <b>AltStore</b>, <b>SideStore</b>, or <b>Sideloadly</b> — or open <code>ios/RackLume.xcodeproj</code> in Xcode on macOS and press <b>Run</b> with your Apple ID signing team.</li>
+<li>Allow <b>Local Network</b> access on first launch so RackLume can find your server and stream live telemetry.</li></ol>
+<p class="muted">Server: %s</p></body></html>`
+
 const tvPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RackLume for Google TV</title><style>
 body{font:16px/1.5 system-ui,sans-serif;background:#0b0d0e;color:#e7e3d8;max-width:46rem;margin:3rem auto;padding:0 1.25rem}

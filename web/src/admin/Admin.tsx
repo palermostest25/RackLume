@@ -11,7 +11,7 @@ import { Devices } from './Devices';
 import { Boards } from './Boards';
 import { Displays } from './Displays';
 import { SettingsPage, NotificationsPage } from './Settings';
-import { AddServer, LinksEditor, RackEditor, TVApp } from './Setup';
+import { AddServer, LinksEditor, MobileApp, RackEditor, TVApp } from './Setup';
 
 const PAGES = [
   { path: '/admin', label: 'Overview', icon: 'home', sect: '' },
@@ -22,6 +22,7 @@ const PAGES = [
   { path: '/admin/boards', label: 'Boards', icon: 'grid', sect: '' },
   { path: '/admin/displays', label: 'Displays', icon: 'tv', sect: '' },
   { path: '/admin/tv', label: 'Google TV app', icon: 'tv', sect: '' },
+  { path: '/admin/mobile', label: 'Mobile apps', icon: 'phone', sect: '' },
   { path: '/admin/links', label: 'Links', icon: 'link', sect: 'System' },
   { path: '/admin/notifications', label: 'Notifications', icon: 'bell', sect: '' },
   { path: '/admin/settings', label: 'Settings', icon: 'settings', sect: '' },
@@ -62,6 +63,7 @@ export function Admin({ session, onLogout }: { session: Session; onLogout: () =>
         {page.path === '/admin/rack' && <RackEditor />}
         {page.path === '/admin/links' && <LinksEditor />}
         {page.path === '/admin/tv' && <TVApp />}
+        {page.path === '/admin/mobile' && <MobileApp />}
       </main>
     </div>
   );

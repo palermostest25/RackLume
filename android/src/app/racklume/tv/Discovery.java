@@ -65,7 +65,7 @@ final class Discovery {
         final List<String> hits = Collections.synchronizedList(new ArrayList<String>());
         // Common server addresses first so the usual case answers quickly.
         List<Integer> order = new ArrayList<>();
-        int[] likely = {10, 2, 3, 4, 5, 20, 50, 100, 1};
+        int[] likely = {62, 10, 2, 3, 4, 5, 20, 50, 100, 1};
         for (int x : likely) order.add(x);
         for (int i = 1; i < 255; i++) if (!order.contains(i)) order.add(i);
         for (final int host : order) {

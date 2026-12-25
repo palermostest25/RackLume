@@ -1,0 +1,17 @@
+{
+  "name": "RackLume",
+  "short_name": "RackLume",
+  "description": "Homelab rack, thermal, storage, UPS, and service wallboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

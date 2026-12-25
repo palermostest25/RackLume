@@ -4,6 +4,13 @@ internal/web/dist/*
 web/node_modules/
 /racklume
 /dist/
+android/out/
+android-mobile/out/
+ios/build/
+ios/DerivedData/
+ios/*.ipa
+__pycache__/
+*.pyc
 
 # Never commit runtime data or secrets
 data/

@@ -25,14 +25,26 @@ jobs:
           test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
           go vet ./...
           go test -race ./...
-      - name: Shell — GPU helper syntax
-        run: sh -n deploy/agent/racklume-gpu-sensors.sh
+      - name: Python & Shell — agent and Checkmk plugin tests
+        run: |
+          sh -n deploy/agent/racklume-gpu-sensors.sh
+          python3 -m unittest deploy/agent/test_racklume_elitech.py deploy/checkmk/test_ntfy.py
+      - name: Build Linux binaries (amd64, arm64)
+        run: |
+          mkdir -p dist
+          VER="${GITHUB_REF_NAME#v}"
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.version=${VER}" -o dist/racklume-linux-amd64 ./cmd/racklume
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.version=${VER}" -o dist/racklume-linux-arm64 ./cmd/racklume
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racklume-linux
+          path: dist/racklume-linux-*
 
   tv:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 } # version code = commit count
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Google TV app — build and sign
@@ -40,8 +52,6 @@ jobs:
           TV_KEYSTORE_B64: ${{ secrets.TV_KEYSTORE_B64 }}
           TV_KEYSTORE_PASS: ${{ secrets.TV_KEYSTORE_PASS }}
         run: |
-          # Release builds need the long-lived key (Android refuses updates
-          # signed with another); without it, sign with a throwaway key.
           if [ -n "$TV_KEYSTORE_B64" ]; then
             echo "$TV_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tv.jks"
             export KEYSTORE="$RUNNER_TEMP/tv.jks" KEYSTORE_PASS="$TV_KEYSTORE_PASS"
@@ -56,6 +66,48 @@ jobs:
           path: |
             android/out/racklume-tv.apk
             android/out/release.json
+
+  android-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Android mobile app — build and sign
+        env:
+          MOBILE_KEYSTORE_B64: ${{ secrets.MOBILE_KEYSTORE_B64 }}
+          MOBILE_KEYSTORE_PASS: ${{ secrets.MOBILE_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$MOBILE_KEYSTORE_B64" ]; then
+            echo "$MOBILE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mobile.jks"
+            export KEYSTORE="$RUNNER_TEMP/mobile.jks" KEYSTORE_PASS="$MOBILE_KEYSTORE_PASS"
+          else
+            export KEYSTORE="$RUNNER_TEMP/throwaway.jks"
+          fi
+          case "$GITHUB_REF" in refs/tags/v*) export VERSION_NAME="${GITHUB_REF_NAME#v}";; esac
+          android-mobile/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racklume-mobile-android
+          path: |
+            android-mobile/out/racklume-mobile.apk
+            android-mobile/out/release.json
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: iOS app — unit tests and unsigned IPA
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) export VERSION_NAME="${GITHUB_REF_NAME#v}";; esac
+          export BUILD_NUMBER=$(git rev-list --count HEAD)
+          ios/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racklume-mobile-ios
+          path: ios/build/racklume-ios.ipa
 
   image:
     needs: test
@@ -89,3 +141,24 @@ jobs:
           build-args: VERSION=${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  release:
+    needs: [test, tv, android-mobile, ios, image]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p release-files
+          cp artifacts/racklume-linux/racklume-linux-* release-files/
+          cp artifacts/racklume-tv/racklume-tv.apk release-files/
+          cp artifacts/racklume-mobile-android/racklume-mobile.apk release-files/
+          cp artifacts/racklume-mobile-ios/racklume-ios.ipa release-files/
+          (cd release-files && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" release-files/* --generate-notes --title "RackLume $GITHUB_REF_NAME"

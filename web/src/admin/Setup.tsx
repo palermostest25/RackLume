@@ -289,3 +289,49 @@ export function TVApp() {
     </>
   );
 }
+
+/* ---------------- Mobile apps ---------------- */
+
+export function MobileApp() {
+  const { st, err } = useAdminState();
+  if (!st) return <p class="muted">{err || 'Loading…'}</p>;
+  const base = location.origin;
+  const mob = st.mobile;
+  return (
+    <>
+      <h1>Mobile apps</h1>
+      <p class="lead">Native iOS (SwiftUI) and Android phone apps with live SSE updates, thermal strip, rack elevation, device details, sparklines, and LAN auto-discovery.</p>
+      <div class="two">
+        <div class="box">
+          <div class="box-head"><h3>Android</h3>{mob && mob.size ? <span class="tag-st ok"><Icon name="ok" />{mob.versionName || 'available'}</span> : <span class="tag-st warning">APK not published on this server</span>}</div>
+          <ol class="steps">
+            <li>On your phone, open <span class="kbd">{base}/mobile</span> and tap <b>Download Android APK</b>.</li>
+            <li>Install the APK (allow your browser to install unknown apps if prompted).</li>
+            <li>Open <b>RackLume</b>: it scans Wi-Fi for your server automatically, or enter <span class="kbd">{base.replace(/^https?:\/\//, '')}</span>.</li>
+            <li>Sign in as administrator, or tap <b>Pair as display</b> and approve the code under <a href="/admin/displays">Displays</a>.</li>
+          </ol>
+          {mob && mob.size ? (
+            <div class="btns">
+              <a class="btn" href="/mobile/racklume-mobile.apk"><Icon name="arrowdown" />Download APK ({Math.round(mob.size / 1024)} KiB)</a>
+              {mob.sha256 && <span class="muted num" style={{ fontSize: '12px' }}>SHA-256 {mob.sha256.slice(0, 16)}…</span>}
+            </div>
+          ) : null}
+        </div>
+        <div class="box">
+          <div class="box-head"><h3>iPhone / iPad (iOS)</h3>{mob?.ios?.size ? <span class="tag-st ok"><Icon name="ok" />{mob.ios.versionName || 'available'}</span> : <span class="tag-st info">Xcode / AltStore</span>}</div>
+          <ol class="steps">
+            <li>{mob?.ios?.size ? <>Download the unsigned <b>racklume-ios.ipa</b> below and sideload with <b>AltStore</b>, <b>SideStore</b>, or <b>Sideloadly</b>.</> : <>Open <span class="kbd">ios/RackLume.xcodeproj</span> in Xcode on macOS, pick your iPhone and Apple ID signing team, and press <b>Run</b>.</>}</li>
+            <li>Allow <b>Local Network</b> access when asked so RackLume discovers your server on Wi-Fi.</li>
+            <li>Sign in with your administrator password or pair as a display under <a href="/admin/displays">Displays</a>.</li>
+          </ol>
+          {mob?.ios?.size ? (
+            <div class="btns">
+              <a class="btn" href="/mobile/racklume-ios.ipa"><Icon name="arrowdown" />Download IPA ({Math.round(mob.ios.size / 1024)} KiB)</a>
+              {mob.ios.sha256 && <span class="muted num" style={{ fontSize: '12px' }}>SHA-256 {mob.ios.sha256.slice(0, 16)}…</span>}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
