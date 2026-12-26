@@ -21,6 +21,7 @@ RackLume runs next to an unmodified [Pulse](https://github.com/rcourtman/Pulse) 
 - **Boards:** automatic or hand-picked device lists, auto-rotation, live preview at 720p/1080p, and export/import.
 - **Google TV / Android TV app** (`android/`): auto-discovers your server, lets the TV dim and sleep normally and returns to the wall when woken with the remote, updates directly from your RackLume server, and pairs by 6-character code (nothing to type on the TV, no tokens in URLs). Also supports remote reload/paging/pause and optional Fully Kiosk control.
 - **Native mobile apps** (`ios/` SwiftUI for iPhone/iPad + `android-mobile/` native APK for Android): live SSE telemetry, LAN auto-discovery, Admin login or 6-character display pairing, Wall / Thermal / Rack / Alerts / Settings tabs, native 2-hour history charts, quick links, and in-app Web Admin. Hosted directly by your server at `/mobile`.
+- **[Home Assistant integration](docs/home-assistant.md)** (HACS): rack status, problems, hottest processor, air temperature, failing sources and one health sensor per device. Read-only, set up with a pairing code.
 - **One-line host enrollment** (*Administration → Add a server*) to enroll new Linux hosts into Pulse, plus **device tuning** (rename, hide, operator-confirmed merges, primary temperature, per-sensor thresholds).
 - **Notifications** via ntfy or webhook for RackLume's own adapters. Pulse already alerts on its hosts, so you don't get duplicates.
 - **Demo mode**, shown only while nothing real is connected and always labelled **DEMO**.
@@ -243,6 +244,7 @@ cd web && npm ci && npm run dev                   # UI on :5173, proxies /api to
 RACKLUME_DATA_DIR=./data go run ./cmd/racklume    # API on :8080
 (cd web && npm test) && go test ./...             # web + Go unit & contract tests
 python3 -m unittest deploy/agent/test_racklume_elitech.py deploy/checkmk/test_ntfy.py
+uv run --python 3.14 --with-requirements tests/homeassistant/requirements.txt pytest tests/homeassistant  # Home Assistant integration (needs Go)
 ./android/build.sh                                # build & sign the Google TV APK (JDK + Android SDK only)
 ./android-mobile/build.sh                         # build & sign the Android phone APK (JDK + Android SDK only)
 ./ios/build-ipa.sh                                # run iOS unit tests and build unsigned IPA (macOS + Xcode)

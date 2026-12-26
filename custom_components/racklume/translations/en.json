@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to RackLume",
+        "description": "Home Assistant reads RackLume and cannot change anything in it. You will approve a code as the RackLume administrator.",
+        "data": {
+          "url": "Address",
+          "verify_ssl": "Verify HTTPS certificate"
+        },
+        "data_description": {
+          "url": "As you open RackLume in a browser, for example http://192.168.1.10:8080",
+          "verify_ssl": "Turn off only for an https address with a self-signed certificate."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the RackLume address",
+        "data": {
+          "url": "Address",
+          "verify_ssl": "Verify HTTPS certificate"
+        },
+        "data_description": {
+          "url": "As you open RackLume in a browser, for example http://192.168.1.10:8080",
+          "verify_ssl": "Turn off only for an https address with a self-signed certificate."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Pair with RackLume again",
+        "description": "RackLume no longer accepts this pairing. Submit to get a new code, then approve it as the RackLume administrator."
+      },
+      "pair_retry": {
+        "title": "Not paired yet",
+        "description": "Submit to get a new code."
+      }
+    },
+    "progress": {
+      "approve": "Your code is **{code}**\n\nSign in to [RackLume → Administration → Displays]({url}) and approve this code. The name and board do not matter.\n\nThis continues by itself once approved. The code lasts 15 minutes."
+    },
+    "error": {
+      "invalid_url": "Enter an address such as http://192.168.1.10:8080",
+      "cannot_connect": "No answer from RackLume at this address.",
+      "setup_required": "This RackLume has no administrator yet. Finish its setup in a browser first.",
+      "too_old": "This RackLume is too old. Update it to 0.7.0 or later.",
+      "not_approved": "The code was not approved in time, or RackLume stopped answering."
+    },
+    "abort": {
+      "already_configured": "This RackLume is already set up.",
+      "reauth_successful": "Paired with RackLume again.",
+      "reconfigure_successful": "The RackLume address was changed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "OK",
+          "warning": "Warning",
+          "critical": "Critical",
+          "stale": "Stale",
+          "offline": "Offline",
+          "unknown": "Unknown"
+        }
+      },
+      "device": {
+        "state": {
+          "ok": "OK",
+          "warning": "Warning",
+          "critical": "Critical",
+          "stale": "Stale",
+          "offline": "Offline",
+          "unknown": "Unknown"
+        }
+      },
+      "problems": {
+        "name": "Problems",
+        "unit_of_measurement": "problems"
+      },
+      "hottest": {
+        "name": "Hottest processor"
+      },
+      "ambient": {
+        "name": "Air temperature"
+      },
+      "failing_sources": {
+        "name": "Failing sources",
+        "unit_of_measurement": "sources"
+      }
+    }
+  }
+}

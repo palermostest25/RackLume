@@ -16,7 +16,7 @@ export function Displays() {
   const pair = (c = code) => a.run(async () => {
     await api.post('/api/admin/displays/pair', { code: c, name, board });
     setCode(''); setName(''); await reload();
-    return 'Display paired. It will show the dashboard within a few seconds.';
+    return 'Paired. It connects within a few seconds.';
   });
   const cmd = (id: string, command: string) => a.run(async () => {
     const r = await api.post<{ ok: boolean; note?: string; error?: string; info?: { screenOn?: boolean; currentPage?: string } }>(`/api/admin/displays/${id}/command`, { command });
@@ -27,7 +27,7 @@ export function Displays() {
   return (
     <>
       <h1>Displays</h1>
-      <p class="lead">TVs and kiosks. Open RackLume on the TV’s browser; it shows a pairing code. Enter it here — nothing to type on the TV, and no tokens in URLs.</p>
+      <p class="lead">TVs and kiosks. Open RackLume on the TV’s browser; it shows a pairing code. Enter it here — nothing to type on the TV, and no tokens in URLs. Home Assistant is paired here too, with the code from its setup form.</p>
       <div class="box">
         <div class="box-head"><h3>Pair a display</h3></div>
         {(st.pendingPairs ?? []).length > 0 && (
@@ -59,10 +59,12 @@ export function Displays() {
                 <td class={online ? 'st-ok' : 'st-stale'}>{online ? 'Connected' : d.lastSeen.startsWith('0001') ? 'Never connected' : `Last seen ${age(d.lastSeen)}`}</td>
                 <td class="muted" style={{ fontSize: '12px' }}>{d.lastIp} · {shortUA(d.userAgent)}</td>
                 <td><div class="btns">
-                  <button class="btn sm" onClick={() => cmd(d.id, 'identify')}>Identify</button>
-                  <button class="btn sm" onClick={() => cmd(d.id, 'prev')}>◀</button>
-                  <button class="btn sm" onClick={() => cmd(d.id, 'next')}>▶</button>
-                  <button class="btn sm" onClick={() => cmd(d.id, 'reload')}>Reload</button>
+                  {shortUA(d.userAgent) !== 'Home Assistant' && <>
+                    <button class="btn sm" onClick={() => cmd(d.id, 'identify')}>Identify</button>
+                    <button class="btn sm" onClick={() => cmd(d.id, 'prev')}>◀</button>
+                    <button class="btn sm" onClick={() => cmd(d.id, 'next')}>▶</button>
+                    <button class="btn sm" onClick={() => cmd(d.id, 'reload')}>Reload</button>
+                  </>}
                   <button class="btn sm" onClick={() => setEdit(d.id)}>Settings</button>
                 </div></td>
               </tr>
@@ -77,6 +79,7 @@ export function Displays() {
 
 function shortUA(ua?: string) {
   if (!ua) return 'unknown browser';
+  if (/^HomeAssistant/.test(ua)) return 'Home Assistant';
   if (/Fully/i.test(ua)) return 'Fully Kiosk';
   if (/Tizen/i.test(ua)) return 'Samsung Tizen';
   if (/Web0S|webOS/i.test(ua)) return 'LG webOS';

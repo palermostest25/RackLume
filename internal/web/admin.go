@@ -562,6 +562,9 @@ func (s *Server) handlePairApprove(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		name = "Display " + code[:3]
+		if strings.HasPrefix(p.UA, "HomeAssistant") {
+			name = "Home Assistant"
+		}
 	}
 	err := s.st.Update(func(st *store.State) error {
 		board := in.Board

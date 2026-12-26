@@ -12,3 +12,5 @@ data
 secrets
 .env
 android
+custom_components
+tests

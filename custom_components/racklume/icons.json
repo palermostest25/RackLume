@@ -1,0 +1,16 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:server",
+        "state": { "ok": "mdi:check-circle", "warning": "mdi:alert", "critical": "mdi:alert-octagon", "stale": "mdi:clock-alert", "offline": "mdi:lan-disconnect", "unknown": "mdi:help-circle" }
+      },
+      "device": {
+        "default": "mdi:server",
+        "state": { "ok": "mdi:check-circle", "warning": "mdi:alert", "critical": "mdi:alert-octagon", "stale": "mdi:clock-alert", "offline": "mdi:lan-disconnect", "unknown": "mdi:help-circle" }
+      },
+      "problems": { "default": "mdi:alert-circle-outline", "state": { "0": "mdi:check-circle-outline" } },
+      "failing_sources": { "default": "mdi:database-alert-outline", "state": { "0": "mdi:database-check-outline" } }
+    }
+  }
+}

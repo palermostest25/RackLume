@@ -760,12 +760,22 @@ func (s *Server) touchDisplay(p *principal, r *http.Request) {
 	s.dmu.Unlock()
 	ip := clientIP(r, s.cfg.TrustProxy)
 	ua := trunc(r.UserAgent(), 160)
+	hash := ""
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		hash = hashTok(c.Value)
+	}
 	_ = s.st.Update(func(st *store.State) error {
 		for i := range st.Displays {
 			if st.Displays[i].ID == p.DisplayID {
 				st.Displays[i].LastSeen = time.Now()
 				st.Displays[i].LastIP = ip
 				st.Displays[i].UserAgent = ua
+			}
+		}
+		// A display in use stays paired: past half its life, start again.
+		for i := range st.Sessions {
+			if ss := &st.Sessions[i]; ss.TokenHash == hash && time.Until(ss.ExpiresAt) < displayTTL/2 {
+				ss.ExpiresAt = time.Now().Add(displayTTL)
 			}
 		}
 		return nil

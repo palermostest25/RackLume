@@ -54,10 +54,7 @@ func (s *Server) setSession(w http.ResponseWriter, r *http.Request, role, displa
 	t := token()
 	err := s.st.Update(func(st *store.State) error {
 		st.Sessions = append(st.Sessions, store.Session{TokenHash: hashTok(t), Role: role, DisplayID: displayID, CreatedAt: time.Now(), ExpiresAt: time.Now().Add(ttl)})
-		// Bound the number of admin sessions.
-		if n := len(st.Sessions); n > 200 {
-			st.Sessions = st.Sessions[n-200:]
-		}
+		st.Sessions = pruneSessions(st.Sessions, time.Now())
 		return nil
 	})
 	if err != nil {
@@ -65,6 +62,33 @@ func (s *Server) setSession(w http.ResponseWriter, r *http.Request, role, displa
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: t, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: s.secureCookies(r), MaxAge: int(ttl.Seconds())})
 	return nil
+}
+
+const maxAdminSessions = 200
+
+// pruneSessions drops expired sessions and bounds the administrator ones,
+// oldest first. Display sessions are bounded by approval and always kept:
+// signing in often must not disconnect a TV or Home Assistant.
+func pruneSessions(in []store.Session, now time.Time) []store.Session {
+	admins := 0
+	for _, ss := range in {
+		if ss.Role == "admin" && ss.ExpiresAt.After(now) {
+			admins++
+		}
+	}
+	var out []store.Session
+	for _, ss := range in {
+		if !ss.ExpiresAt.After(now) {
+			continue
+		}
+		if ss.Role == "admin" {
+			if admins--; admins >= maxAdminSessions {
+				continue
+			}
+		}
+		out = append(out, ss)
+	}
+	return out
 }
 
 func (s *Server) who(r *http.Request) *principal {

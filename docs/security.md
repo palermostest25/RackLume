@@ -20,9 +20,9 @@ The Proxmox user suggested in the README has the `PVEAuditor` role plus `VM.Gues
 
 - **One local administrator.** The password is hashed with bcrypt (cost 12). Logins are rate-limited to 8 failures per 5 minutes per client.
 - **First-run setup** needs a one-time code that is only visible in the server log or data volume. Someone else on the LAN can't claim a fresh install.
-- **Sessions** use an `HttpOnly`, `SameSite=Lax` cookie, which is `Secure` behind HTTPS. Only a SHA-256 hash of the session token is stored. Admin sessions last 30 days; display sessions last 400 days and are view-only.
+- **Sessions** use an `HttpOnly`, `SameSite=Lax` cookie, which is `Secure` behind HTTPS. Only a SHA-256 hash of the session token is stored. Admin sessions last 30 days; display sessions are view-only and end after 400 days without use.
 - **CSRF protection:** every state-changing request needs a custom `X-RackLume` header and a same-origin `Origin`.
-- **Displays** pair by a short code that an admin approves. A display session can read boards and nothing else; it cannot reach any `/api/admin` route.
+- **Displays** pair by a short code that an admin approves. A display session can read boards and nothing else; it cannot reach any `/api/admin` route. Home Assistant pairs the same way and has the same read-only access.
 - **Recovery:** `racklume reset-admin` must be run on the host.
 
 ## Secrets
