@@ -102,6 +102,9 @@ func TestUnreachableNeverShowsAState(t *testing.T) {
 	if d := Device("rp", "https://x", parse(t, unit), now.Add(time.Hour)); !d.Cooler.TemperatureOld {
 		t.Error("an hour-old temperature must be marked old")
 	}
+	if d := Device("rp", "https://x", parse(t, unit), now.Add(20*time.Minute)); d.Cooler.TemperatureOld {
+		t.Error("a 15-minute logger must not look old between records")
+	}
 	if d := Device("rp", "https://x", Climate{ID: "a", Reachable: true}, now); !d.LastSeen.IsZero() || d.Name == "" {
 		t.Errorf("%+v", d)
 	}

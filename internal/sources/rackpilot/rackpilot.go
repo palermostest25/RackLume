@@ -27,8 +27,9 @@ import (
 // Schema is the contract this adapter understands; v1 only ever gains fields.
 const Schema = "rackpilot.climate/v1"
 
-// A temperature older than this is shown as old, not as the current one.
-const tempMaxAge = 15 * time.Minute
+// A temperature older than this is shown as old, not as the current one. USB
+// loggers commonly record every 15 minutes, so this allows for a missed one.
+const tempMaxAge = 40 * time.Minute
 
 // Config for one RackPilot.
 type Config struct {
