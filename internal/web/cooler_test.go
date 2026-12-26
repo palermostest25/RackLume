@@ -70,8 +70,10 @@ func TestCoolerEndToEnd(t *testing.T) {
 	lg := slog.New(slog.NewTextHandler(io.Discard, nil))
 	eng := engine.New(st, lg)
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go eng.Run(ctx)
+	done := make(chan struct{})
+	go func() { eng.Run(ctx); close(done) }()
+	// Stopping saves the history file: let that finish before the folder goes.
+	defer func() { cancel(); <-done }()
 	h := New(Config{Version: "test"}, st, eng, nil, lg).Handler()
 	call := func(who, method, path, body string) (int, string) {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
