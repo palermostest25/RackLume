@@ -4,7 +4,7 @@
 // one configured integration into canonical devices on each poll. Polling is
 // read-only by design. The one exception to "RackLume only looks" is the
 // optional Controller interface, used solely to pass an administrator's
-// on/off/auto for the rack cooler to RackPilot.
+// choices for the rack cooler to RackPilot.
 package sources
 
 import (
@@ -29,10 +29,26 @@ const (
 	CommandAuto = "auto"
 )
 
-// Controller is a Source that also forwards an administrator's cooler command.
-// It returns the cooler as read back after the command.
+// Limits of a timed run.
+const (
+	MinRunSec = 30 * 60
+	MaxRunSec = 24 * 3600
+)
+
+// CoolerRule changes the automatic rule; nil fields stay as they are.
+type CoolerRule struct {
+	OnAboveC      *float64 `json:"onAboveC"`
+	OffAtOrBelowC *float64 `json:"offAtOrBelowC"`
+	MinOnSec      *int     `json:"minOnSec"`
+	AutoEnabled   *bool    `json:"autoEnabled"`
+}
+
+// Controller is a Source that also forwards an administrator's cooler
+// commands. Both calls return the cooler as read back afterwards.
 type Controller interface {
-	Command(ctx context.Context, coolerID, command string) (model.Device, error)
+	// Command sends on, off or auto. runSec > 0 limits an "on" to that long.
+	Command(ctx context.Context, coolerID, command string, runSec int) (model.Device, error)
+	SetRule(ctx context.Context, coolerID string, rule CoolerRule) (model.Device, error)
 }
 
 // Secret looks up a decrypted secret field of this integration.

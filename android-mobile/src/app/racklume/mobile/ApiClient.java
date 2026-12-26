@@ -261,12 +261,22 @@ final class ApiClient {
         }
     }
 
-    /** Sends on, off or auto; the server passes it to RackPilot and answers after the plug was read back. */
-    static void coolerCommand(String base, String cookie, String deviceId, String command) throws Exception {
+    /** Sends on (runSec > 0: for that long), off or auto; answers after RackPilot read the plug back. */
+    static void coolerCommand(String base, String cookie, String deviceId, String command, int runSec) throws Exception {
+        JSONObject o = new JSONObject().put("command", command);
+        if (runSec > 0) o.put("runSec", runSec);
+        coolerCall("POST", base, cookie, deviceId, "/cooler", o);
+    }
+
+    static void coolerRule(String base, String cookie, String deviceId, JSONObject rule) throws Exception {
+        coolerCall("PUT", base, cookie, deviceId, "/cooler/rule", rule);
+    }
+
+    private static void coolerCall(String method, String base, String cookie, String deviceId, String path, JSONObject payload) throws Exception {
         HttpURLConnection h = null;
         try {
-            h = (HttpURLConnection) new URL(base + "/api/devices/" + URLEncoder.encode(deviceId, "UTF-8") + "/cooler").openConnection();
-            h.setRequestMethod("POST");
+            h = (HttpURLConnection) new URL(base + "/api/devices/" + URLEncoder.encode(deviceId, "UTF-8") + path).openConnection();
+            h.setRequestMethod(method);
             h.setConnectTimeout(8000);
             h.setReadTimeout(30000);
             h.setDoOutput(true);
@@ -274,7 +284,7 @@ final class ApiClient {
             h.setRequestProperty("X-RackLume", "1");
             if (cookie != null && !cookie.isEmpty()) h.setRequestProperty("Cookie", cookie);
             OutputStream os = h.getOutputStream();
-            os.write(new JSONObject().put("command", command).toString().getBytes("UTF-8"));
+            os.write(payload.toString().getBytes("UTF-8"));
             os.close();
             int code = h.getResponseCode();
             String body = readBody(h);

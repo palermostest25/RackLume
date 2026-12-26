@@ -70,18 +70,31 @@ func TestPollAndCommand(t *testing.T) {
 	if len(d.Temps) != 0 {
 		t.Error("the rack temperature belongs to its own sensor and must not be logged twice")
 	}
-	d, err = a.Command(context.Background(), "coolzy", "off")
+	d, err = a.Command(context.Background(), "coolzy", "off", 0)
 	if err != nil || *d.Cooler.On || d.Cooler.Mode != "off" {
 		t.Fatalf("%+v %v", d.Cooler, err)
 	}
 	if want := `POST /api/v1/climate/coolzy/command {"command":"off"}`; got[len(got)-1] != want {
 		t.Errorf("sent %q, want %q", got[len(got)-1], want)
 	}
-	if _, err = a.Command(context.Background(), "other", "off"); err == nil {
+	if _, err = a.Command(context.Background(), "other", "off", 0); err == nil {
 		t.Error("an answer about another cooler must be refused")
 	}
+	if _, err = a.Command(context.Background(), "coolzy", "on", 7200); err != nil {
+		t.Error(err)
+	}
+	if want := `POST /api/v1/climate/coolzy/command {"command":"on","run_sec":7200}`; got[len(got)-1] != want {
+		t.Errorf("sent %q, want %q", got[len(got)-1], want)
+	}
+	min, off := 3600, false
+	if _, err = a.SetRule(context.Background(), "coolzy", sources.CoolerRule{MinOnSec: &min, AutoEnabled: &off}); err != nil {
+		t.Error(err)
+	}
+	if want := `PUT /api/v1/climate/coolzy/rule {"auto_armed":false,"min_on_sec":3600}`; got[len(got)-1] != want {
+		t.Errorf("sent %q, want %q", got[len(got)-1], want)
+	}
 	fail = true
-	if _, err = a.Command(context.Background(), "coolzy", "on"); err == nil || !strings.Contains(err.Error(), "the plug did not answer") {
+	if _, err = a.Command(context.Background(), "coolzy", "on", 0); err == nil || !strings.Contains(err.Error(), "the plug did not answer") {
 		t.Errorf("RackPilot's own error should reach the user, got %v", err)
 	}
 	bad, _ := New("rp", Config{URL: srv.URL}, "wrong")

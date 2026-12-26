@@ -192,6 +192,11 @@ type Cooler struct {
 	Reachable  bool   `json:"reachable"`
 	CanControl bool   `json:"canControl"`
 
+	CanTimer     bool  `json:"canTimer,omitempty"`     // accepts "on for N hours"
+	CanConfigure bool  `json:"canConfigure,omitempty"` // accepts rule changes
+	AutoEnabled  *bool `json:"autoEnabled,omitempty"`  // the temperature rule may switch it
+	AutoBlocked  bool  `json:"autoBlocked,omitempty"`  // enabled, but the controller's master switch is off
+
 	PowerW  *float64 `json:"powerW,omitempty"`
 	TodayWh *float64 `json:"todayWh,omitempty"`
 	MonthWh *float64 `json:"monthWh,omitempty"`
@@ -205,6 +210,7 @@ type Cooler struct {
 	MinOnSec        int        `json:"minOnSec,omitempty"`
 	OnSince         *time.Time `json:"onSince,omitempty"`
 	MinOnUntil      *time.Time `json:"minOnUntil,omitempty"`
+	RunUntil        *time.Time `json:"runUntil,omitempty"` // end of a timed run
 	AutoPausedUntil *time.Time `json:"autoPausedUntil,omitempty"`
 	Reason          string     `json:"reason,omitempty"`
 }
@@ -212,7 +218,7 @@ type Cooler struct {
 // Forget drops what is only true of a live reading, so an old state can't be
 // shown as the current one.
 func (c *Cooler) Forget() {
-	c.On, c.PowerW, c.OnSince, c.MinOnUntil, c.Reason = nil, nil, nil, nil, ""
+	c.On, c.PowerW, c.OnSince, c.MinOnUntil, c.RunUntil, c.Reason = nil, nil, nil, nil, nil, ""
 }
 
 // Network holds switch/router summary readings.

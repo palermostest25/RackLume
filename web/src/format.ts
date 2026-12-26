@@ -151,3 +151,12 @@ export function timeLeft(iso: string | undefined, now = Date.now()): string | un
   const s = iso ? (Date.parse(iso) - now) / 1000 : NaN;
   return s > 0 ? duration(Math.max(60, s)) : undefined;
 }
+/** One line on what the temperature rule will do. Degrees are always Celsius here, like the settings. */
+export function autoLine(c: { autoEnabled?: boolean; autoBlocked?: boolean; onAboveC?: number; minOnSec?: number; autoPausedUntil?: string }): string {
+  if (c.autoEnabled === undefined) return '';
+  if (!c.autoEnabled) return 'Automatic is off: it only runs when you turn it on';
+  if (c.autoBlocked) return "Automatic can't act: RackPilot's master switch is off";
+  const p = timeLeft(c.autoPausedUntil);
+  if (p) return `Automatic is paused for ${p}`;
+  return `Automatic is on${c.onAboveC !== undefined ? `: starts above ${c.onAboveC} °C` : ''}${c.minOnSec ? `, runs at least ${duration(c.minOnSec)}` : ''}`;
+}

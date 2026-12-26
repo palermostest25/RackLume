@@ -15,6 +15,7 @@ import (
 
 	"github.com/palermostest25/RackLume/internal/engine"
 	"github.com/palermostest25/RackLume/internal/model"
+	"github.com/palermostest25/RackLume/internal/sources"
 	"github.com/palermostest25/RackLume/internal/store"
 	"github.com/palermostest25/RackLume/internal/thermal"
 )
@@ -910,28 +911,46 @@ func (s *Server) handleDevice(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleCooler passes an administrator's on/off/auto to the system that owns
-// the cooler and answers with the state it read back.
+// handleCooler passes an administrator's on (for a while), off or auto to the
+// system that owns the cooler and answers with the state it read back.
 func (s *Server) handleCooler(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Command string `json:"command"`
+		RunSec  int    `json:"runSec"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
 	id := r.PathValue("id")
 	// Seen through even if the browser goes away: half a command helps nobody.
-	c, err := s.eng.Command(context.WithoutCancel(r.Context()), id, in.Command)
+	c, err := s.eng.Command(context.WithoutCancel(r.Context()), id, in.Command, in.RunSec)
+	s.coolerResult(w, c, err, "device", id, "command", in.Command, "runSec", in.RunSec)
+}
+
+// handleCoolerRule changes the automatic rule, in the system that owns it.
+func (s *Server) handleCoolerRule(w http.ResponseWriter, r *http.Request) {
+	var in sources.CoolerRule
+	if !readJSON(w, r, &in) {
+		return
+	}
+	id := r.PathValue("id")
+	c, err := s.eng.SetCoolerRule(context.WithoutCancel(r.Context()), id, in)
+	s.coolerResult(w, c, err, "device", id, "change", "rule")
+}
+
+func (s *Server) coolerResult(w http.ResponseWriter, c *model.Cooler, err error, attrs ...any) {
 	switch {
-	case errors.Is(err, engine.ErrBadCommand):
+	case errors.Is(err, engine.ErrBadCommand), errors.Is(err, engine.ErrBadRun), errors.Is(err, engine.ErrBadRule):
 		writeErr(w, 400, err.Error())
 	case errors.Is(err, engine.ErrNoCooler):
 		writeErr(w, 404, err.Error())
+	case errors.Is(err, engine.ErrTooOld):
+		writeErr(w, 409, err.Error())
 	case err != nil:
-		s.lg.Warn("cooler command failed", "device", id, "command", in.Command, "err", err)
+		s.lg.Warn("cooler change failed", append(attrs, "err", err)...)
 		writeErr(w, 502, err.Error())
 	default:
-		s.lg.Info("cooler command", "device", id, "command", in.Command)
+		s.lg.Info("cooler change", attrs...)
 		writeJSON(w, 200, map[string]any{"cooler": c})
 	}
 }

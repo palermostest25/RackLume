@@ -2,7 +2,7 @@
 
 // Package rackpilot shows the rack cooler that RackPilot
 // (https://github.com/palermostest25/RackPilot) looks after, and passes on
-// the operator's on / off / auto. RackPilot owns the smart plug, the
+// the operator's choices: on (for a while), off, auto and the rule's settings. RackPilot owns the smart plug, the
 // temperature rule and the minimum run time: RackLume never talks to the plug
 // and never decides to switch it.
 package rackpilot
@@ -41,11 +41,11 @@ func init() {
 	sources.Register(sources.Spec{
 		Type:        "rackpilot",
 		Label:       "RackPilot cooler",
-		Description: "Whether the rack cooler is on, why, and what it draws, from RackPilot. Administrators can switch it on, off or back to automatic; RackPilot does the switching.",
+		Description: "Whether the rack cooler is on, why, and what it draws, from RackPilot. Administrators can switch it, set how long it runs and change the automatic rule; RackPilot does the switching.",
 		Interval:    10,
 		Fields: []sources.Field{
 			{Key: "url", Label: "RackPilot URL", Kind: "url", Required: true, Placeholder: "https://rackpilot.lan:8787"},
-			{Key: "token", Label: "Cooler token", Kind: "password", Secret: true, Required: true, Help: "Created in RackPilot. It can only read the cooler and send on, off and auto."},
+			{Key: "token", Label: "Cooler token", Kind: "password", Secret: true, Required: true, Help: "Created in RackPilot. It can only read and control the cooler."},
 			{Key: "fingerprint", Label: "Pinned certificate SHA-256", Kind: "text", Help: "For RackPilot's self-signed certificate."},
 			{Key: "caPem", Label: "Custom CA (PEM)", Kind: "textarea", Help: "Instead of the fingerprint."},
 		},
@@ -112,6 +112,11 @@ type Climate struct {
 	MinOnSec        int        `json:"min_on_sec"`
 	OnSince         *time.Time `json:"on_since"`
 	MinOnUntil      *time.Time `json:"min_on_until"`
+	RunUntil        *time.Time `json:"run_until"`
+	CanRunTimer     bool       `json:"can_run_timer"`
+	CanConfigure    bool       `json:"can_configure"`
+	AutoArmed       *bool      `json:"auto_armed"`
+	AutomationArmed *bool      `json:"automation_armed"`
 	AutoPausedUntil *time.Time `json:"auto_paused_until"`
 	Reason          string     `json:"reason"`
 	Health          string     `json:"health"`
@@ -177,10 +182,36 @@ func (a *Adapter) Poll(ctx context.Context) ([]model.Device, error) {
 }
 
 // Command implements sources.Controller.
-func (a *Adapter) Command(ctx context.Context, coolerID, command string) (model.Device, error) {
-	body, _ := json.Marshal(map[string]string{"command": command})
+func (a *Adapter) Command(ctx context.Context, coolerID, command string, runSec int) (model.Device, error) {
+	req := map[string]any{"command": command}
+	if runSec > 0 {
+		req["run_sec"] = runSec
+	}
+	return a.change(ctx, http.MethodPost, coolerID, "command", req)
+}
+
+// SetRule implements sources.Controller.
+func (a *Adapter) SetRule(ctx context.Context, coolerID string, r sources.CoolerRule) (model.Device, error) {
+	req := map[string]any{}
+	if r.OnAboveC != nil {
+		req["on_above_c"] = *r.OnAboveC
+	}
+	if r.OffAtOrBelowC != nil {
+		req["off_at_or_below_c"] = *r.OffAtOrBelowC
+	}
+	if r.MinOnSec != nil {
+		req["min_on_sec"] = *r.MinOnSec
+	}
+	if r.AutoEnabled != nil {
+		req["auto_armed"] = *r.AutoEnabled
+	}
+	return a.change(ctx, http.MethodPut, coolerID, "rule", req)
+}
+
+func (a *Adapter) change(ctx context.Context, method, coolerID, what string, req map[string]any) (model.Device, error) {
+	body, _ := json.Marshal(req)
 	var c Climate
-	if err := a.do(ctx, a.cmd, http.MethodPost, "/api/v1/climate/"+url.PathEscape(coolerID)+"/command", body, &c); err != nil {
+	if err := a.do(ctx, a.cmd, method, "/api/v1/climate/"+url.PathEscape(coolerID)+"/"+what, body, &c); err != nil {
 		return model.Device{}, err
 	}
 	if c.ID != coolerID {
@@ -211,9 +242,11 @@ func Device(integration, base string, c Climate, now time.Time) model.Device {
 		PowerW: c.PowerW, TodayWh: c.TodayWh, MonthWh: c.MonthWh,
 		TemperatureC: c.TemperatureC, TemperatureAt: c.TemperatureAt,
 		OnAboveC: c.OnAboveC, OffAtOrBelowC: c.OffAtOrBelowC, MinOnSec: c.MinOnSec,
+		CanTimer: c.CanRunTimer, CanConfigure: c.CanConfigure, AutoEnabled: c.AutoArmed, RunUntil: c.RunUntil,
 		OnSince: c.OnSince, MinOnUntil: c.MinOnUntil, AutoPausedUntil: c.AutoPausedUntil, Reason: c.Reason,
 	}
 	k.TemperatureOld = c.TemperatureC != nil && (c.TemperatureAt == nil || now.Sub(*c.TemperatureAt) > tempMaxAge)
+	k.AutoBlocked = c.AutoArmed != nil && *c.AutoArmed && c.AutomationArmed != nil && !*c.AutomationArmed
 	d.Cooler = k
 	switch c.Health {
 	case "warning", "critical":

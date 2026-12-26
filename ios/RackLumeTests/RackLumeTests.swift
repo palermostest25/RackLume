@@ -121,7 +121,7 @@ final class RackLumeTests: XCTestCase {
         func decode(_ on: String) throws -> DeviceDetailResponse {
             let json = """
             {"device":{"id":"rackpilot:rp:coolzy","name":"Coolzy","kind":"environment","status":"ok","lastSeen":"2026-12-26T01:00:00Z",
-              "cooler":{"on":\(on),"mode":"auto","reachable":true,"canControl":true,"powerW":212.4,"minOnUntil":"2026-12-26T04:30:00Z"}},
+              "cooler":{"on":\(on),"mode":"auto","reachable":true,"canControl":true,"powerW":212.4,"canTimer":true,"canConfigure":true,"autoEnabled":true,"onAboveC":32,"minOnSec":14400,"minOnUntil":"2026-12-26T04:30:00Z"}},
              "history":[],"sources":[],"canControl":true}
             """
             return try JSONDecoder().decode(DeviceDetailResponse.self, from: Data(json.utf8))
@@ -129,6 +129,7 @@ final class RackLumeTests: XCTestCase {
         let known = try decode("true")
         XCTAssertEqual(known.canControl, true)
         XCTAssertEqual(known.device.cooler?.line, "On · automatic · 212 W")
+        XCTAssertEqual(known.device.cooler?.autoLine, "Automatic is on: starts above 32 °C, runs at least \(RLTheme.formatDuration(14400))")
         let unknown = try decode("null")
         XCTAssertNil(unknown.device.cooler?.on)
         XCTAssertEqual(Cooler.stateText(unknown.device.cooler?.on), "Unknown")

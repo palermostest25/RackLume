@@ -112,6 +112,12 @@ struct Cooler: Codable, Sendable {
     let onAboveC: Double?
     let offAtOrBelowC: Double?
     let minOnUntil: String?
+    let runUntil: String?
+    let minOnSec: Int?
+    let canTimer: Bool?
+    let canConfigure: Bool?
+    let autoEnabled: Bool?
+    let autoBlocked: Bool?
     let autoPausedUntil: String?
     let reason: String?
 
@@ -124,10 +130,32 @@ struct Cooler: Codable, Sendable {
         ].compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// One line on what the temperature rule will do.
+    var autoLine: String? {
+        guard let autoEnabled else { return nil }
+        if !autoEnabled { return "Automatic is off: it only runs when you turn it on" }
+        if autoBlocked == true { return "Automatic can't act: RackPilot's master switch is off" }
+        if let iso = autoPausedUntil, let until = RLTheme.parseISO(iso), until > Date() { return "Automatic is paused after you turned it off" }
+        var s = "Automatic is on"
+        if let t = onAboveC { s += ": starts above \(Self.degrees(t))" }
+        if let m = minOnSec, m > 0 { s += ", runs at least \(RLTheme.formatDuration(m))" }
+        return s
+    }
+
+    static func degrees(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0...1))) + " °C" }
+
     static func stateText(_ on: Bool?) -> String {
         guard let on else { return "Unknown" }
         return on ? "On" : "Off"
     }
+}
+
+struct CoolerRule: Codable, Identifiable, Sendable {
+    var id: String { "rule" }
+    var onAboveC: Double
+    var offAtOrBelowC: Double
+    var minOnSec: Int
+    var autoEnabled: Bool
 }
 
 struct CoolerSummary: Codable, Sendable {

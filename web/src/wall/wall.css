@@ -220,6 +220,10 @@ html.wall body { overflow: hidden; }
 .cooler-state.unknown b { font-size: 1.4rem; color: var(--stale); }
 .cooler-seg { display: flex; margin: .3rem 0; }
 .cooler-seg button { flex: 1; min-height: 2.6rem; font-size: 1rem; }
+.cooler-run { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .3rem; }
+.cooler-run > span { color: var(--text-2); font-size: .92rem; flex: 1 0 100%; }
+.cooler-run .btn { flex: 1; justify-content: center; min-height: 2.4rem; }
+.cooler-form { border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .3rem; }
 .cooler-seg button:disabled { cursor: progress; opacity: .7; }
 
 /* UPS */

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import type { Check, Cooler, Device, Guest, Sensor, TempSeriesOut } from '../types';
 import { Icon, kindIcon } from '../icons';
-import { age, bits, bytes, clock, coolerMode, duration, onOff, timeLeft, wh, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
+import { age, autoLine, bits, bytes, clock, coolerMode, duration, onOff, timeLeft, wh, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
 import { Bays, Meter, Ports, Scale, Spark, T, Tag } from './bits';
 import { TempLineChart } from './TempsView';
 
@@ -106,12 +106,21 @@ const COMMANDS = [['on', 'On'], ['off', 'Off'], ['auto', 'Automatic']] as const;
 function CoolerPanel({ id, c, unit, canControl, onChange }: { id: string; c: Cooler; unit: Unit; canControl: boolean; onChange: (c: Cooler) => void }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
-  const send = async (command: string) => {
-    setBusy(command); setErr('');
-    try { onChange((await api.post<{ cooler: Cooler }>(`/api/devices/${encodeURIComponent(id)}/cooler`, { command })).cooler); }
-    catch (e: any) { setErr(String(e?.message || e)); }
+  const [edit, setEdit] = useState<{ on: number; off: number; hours: number; auto: boolean } | null>(null);
+  const url = `/api/devices/${encodeURIComponent(id)}/cooler`;
+  const act = async (key: string, f: () => Promise<{ cooler: Cooler }>) => {
+    setBusy(key); setErr('');
+    try { onChange((await f()).cooler); return true; }
+    catch (e: any) { setErr(String(e?.message || e)); return false; }
     finally { setBusy(''); }
   };
+  const send = (command: string, runSec?: number) => act(runSec ? `run${runSec}` : command, () => api.post(url, { command, runSec }));
+  const save = async (e: Event) => {
+    e.preventDefault();
+    if (edit && await act('rule', () => api.put(`${url}/rule`, { onAboveC: edit.on, offAtOrBelowC: edit.off, minOnSec: Math.round(edit.hours * 3600), autoEnabled: edit.auto }))) setEdit(null);
+  };
+  const num = (k: 'on' | 'off' | 'hours') => (e: Event) => setEdit(x => x && { ...x, [k]: (e.target as HTMLInputElement).valueAsNumber });
+  const run = timeLeft(c.runUntil);
   const t = (v: number) => `${temp(v, unit)}${tempUnit(unit)}`;
   const min = timeLeft(c.minOnUntil), paused = timeLeft(c.autoPausedUntil);
   return (
@@ -126,13 +135,31 @@ function CoolerPanel({ id, c, unit, canControl, onChange }: { id: string; c: Coo
           {COMMANDS.map(([k, label]) => <button key={k} class={c.mode === k ? 'on' : ''} aria-pressed={c.mode === k} disabled={!!busy} onClick={() => send(k)}>{busy === k ? 'Switching…' : label}</button>)}
         </div>
         : <div class="note">{c.canControl ? 'Sign in as administrator to switch it.' : 'RackPilot is not accepting commands for it.'}</div>}
+      {canControl && c.canTimer && (
+        <div class="cooler-run" role="group" aria-label="Turn on for">
+          <span>Turn on for</span>
+          {[1, 2, 4, 8, 12, 24].map(h => <button key={h} class="btn sm" disabled={!!busy} onClick={() => send('on', h * 3600)}>{busy === `run${h * 3600}` ? '…' : `${h}h`}</button>)}
+        </div>
+      )}
       {err && <div class="msg err" role="alert">{err}</div>}
+      {run && <div class="kv"><span>Turns off</span><b class="num">{clock(new Date(c.runUntil!), true)} · in {run}</b></div>}
+      {autoLine(c) && <div class="kv"><span>{autoLine(c)}</span></div>}
+      {canControl && c.canConfigure && !edit && <div><button class="btn sm" onClick={() => setEdit({ on: c.onAboveC ?? 32, off: c.offAtOrBelowC ?? 30, hours: (c.minOnSec ?? 14400) / 3600, auto: !!c.autoEnabled })}><Icon name="settings" />Automatic settings</button></div>}
+      {edit && (
+        <form class="cooler-form" onSubmit={save}>
+          <label class="check"><input type="checkbox" checked={edit.auto} onChange={e => setEdit({ ...edit, auto: (e.target as HTMLInputElement).checked })} />Turn on automatically when the rack is hot</label>
+          <label class="field"><span>Turn on above (°C)</span><input class="input" type="number" step="0.5" min="10" max="60" required value={edit.on} onInput={num('on')} /></label>
+          <label class="field"><span>Turn off at or below (°C)</span><input class="input" type="number" step="0.5" min="5" max={edit.on - 0.5} required value={edit.off} onInput={num('off')} /></label>
+          <label class="field"><span>Run for at least (hours)</span><input class="input" type="number" step="0.5" min="0" max="24" required value={edit.hours} onInput={num('hours')} /></label>
+          <div class="btns"><button class="btn primary" disabled={!!busy}>{busy === 'rule' ? 'Saving…' : 'Save'}</button><button type="button" class="btn" onClick={() => setEdit(null)}>Cancel</button></div>
+        </form>
+      )}
       {c.onSince && c.on && <div class="kv"><span>On since</span><b class="num">{clock(new Date(c.onSince), true)} · {duration((Date.now() - Date.parse(c.onSince)) / 1000)}</b></div>}
       {min && <div class="kv"><span>Stays on at least</span><b class="num">{min} more</b></div>}
       {paused && <div class="kv"><span>Automatic resumes in</span><b class="num">{paused}</b></div>}
       {c.temperatureC !== undefined && <div class="kv"><span>Rack air</span><b class="num">{t(c.temperatureC)}{c.temperatureOld ? <span class="muted"> · old reading{c.temperatureAt ? `, ${age(c.temperatureAt)}` : ''}</span> : null}</b></div>}
-      {c.onAboveC !== undefined && <div class="kv"><span>Turns on above</span><b class="num">{t(c.onAboveC)}</b></div>}
-      {c.offAtOrBelowC !== undefined && <div class="kv"><span>Turns off at or below</span><b class="num">{t(c.offAtOrBelowC)}</b></div>}
+      {c.onAboveC !== undefined && <div class="kv"><span>Turns on above</span><b class="num">{c.onAboveC} °C</b></div>}
+      {c.offAtOrBelowC !== undefined && <div class="kv"><span>Turns off at or below</span><b class="num">{c.offAtOrBelowC} °C</b></div>}
       {c.todayWh !== undefined && <div class="kv"><span>Used today</span><b class="num">{wh(c.todayWh)}</b></div>}
       {c.monthWh !== undefined && <div class="kv"><span>Used this month</span><b class="num">{wh(c.monthWh)}</b></div>}
     </section>

@@ -328,12 +328,21 @@ struct RackLumeClient: Sendable {
         return try JSONDecoder().decode(DeviceDetailResponse.self, from: data)
     }
 
-    /// Sends on, off or auto. The server passes it to RackPilot and answers after the plug was read back.
-    func coolerCommand(base: String, cookie: String?, deviceId: String, command: String) async throws {
+    /// Sends on (runSec: for that long), off or auto. The server answers after RackPilot read the plug back.
+    func coolerCommand(base: String, cookie: String?, deviceId: String, command: String, runSec: Int? = nil) async throws {
+        struct Body: Encodable { let command: String; let runSec: Int? }
+        try await coolerCall("POST", base: base, cookie: cookie, deviceId: deviceId, path: "cooler", body: Body(command: command, runSec: runSec))
+    }
+
+    func coolerRule(base: String, cookie: String?, deviceId: String, rule: CoolerRule) async throws {
+        try await coolerCall("PUT", base: base, cookie: cookie, deviceId: deviceId, path: "cooler/rule", body: rule)
+    }
+
+    private func coolerCall(_ method: String, base: String, cookie: String?, deviceId: String, path: String, body: some Encodable) async throws {
         guard let enc = deviceId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { throw APIError.invalidURL }
-        var req = try makeRequest("\(base)/api/devices/\(enc)/cooler", method: "POST", cookie: cookie, csrf: true)
+        var req = try makeRequest("\(base)/api/devices/\(enc)/\(path)", method: method, cookie: cookie, csrf: true)
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONEncoder().encode(["command": command])
+        req.httpBody = try JSONEncoder().encode(body)
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 30
         cfg.timeoutIntervalForResource = 30

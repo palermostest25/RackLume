@@ -310,26 +310,55 @@ func (e *Engine) loop(ctx context.Context, r *runner, src sources.Source, interv
 	}
 }
 
-// Errors from Command that are the caller's fault, not the controller's.
+// Errors that are the caller's fault, not the controller's.
 var (
 	ErrNoCooler   = errors.New("this device has no cooler to control")
 	ErrBadCommand = errors.New("command must be on, off or auto")
+	ErrBadRun     = errors.New("a timed run must be on, for 30 minutes to 24 hours")
+	ErrBadRule    = errors.New("nothing to change")
+	ErrTooOld     = errors.New("this RackPilot is too old for that: update it")
 )
 
 // Command sends on/off/auto for the cooler of a device to the system that owns
-// it, and shows the state that was read back right away.
-func (e *Engine) Command(ctx context.Context, deviceID, command string) (*model.Cooler, error) {
+// it. runSec > 0 limits an "on" to that long.
+func (e *Engine) Command(ctx context.Context, deviceID, command string, runSec int) (*model.Cooler, error) {
 	switch command {
 	case sources.CommandOn, sources.CommandOff, sources.CommandAuto:
 	default:
 		return nil, ErrBadCommand
 	}
+	if runSec != 0 && (command != sources.CommandOn || runSec < sources.MinRunSec || runSec > sources.MaxRunSec) {
+		return nil, ErrBadRun
+	}
+	return e.control(deviceID, func(c *model.Cooler, ctl sources.Controller) (model.Device, error) {
+		if !c.CanControl {
+			return model.Device{}, errors.New("this cooler does not accept commands right now")
+		}
+		if runSec > 0 && !c.CanTimer {
+			return model.Device{}, ErrTooOld
+		}
+		return ctl.Command(ctx, c.RemoteID, command, runSec)
+	})
+}
+
+// SetCoolerRule changes the automatic rule of a device's cooler.
+func (e *Engine) SetCoolerRule(ctx context.Context, deviceID string, rule sources.CoolerRule) (*model.Cooler, error) {
+	if rule == (sources.CoolerRule{}) {
+		return nil, ErrBadRule
+	}
+	return e.control(deviceID, func(c *model.Cooler, ctl sources.Controller) (model.Device, error) {
+		if !c.CanConfigure {
+			return model.Device{}, ErrTooOld
+		}
+		return ctl.SetRule(ctx, c.RemoteID, rule)
+	})
+}
+
+// control runs one change and shows the state that was read back right away.
+func (e *Engine) control(deviceID string, change func(*model.Cooler, sources.Controller) (model.Device, error)) (*model.Cooler, error) {
 	d, ok := e.View().Lookup(deviceID)
 	if !ok || d.Cooler == nil {
 		return nil, ErrNoCooler
-	}
-	if !d.Cooler.CanControl {
-		return nil, errors.New("this cooler does not accept commands right now")
 	}
 	e.mu.Lock()
 	r := e.runners[d.Cooler.Integration]
@@ -344,7 +373,7 @@ func (e *Engine) Command(ctx context.Context, deviceID, command string) (*model.
 	if !ok {
 		return nil, ErrNoCooler
 	}
-	nd, err := ctl.Command(ctx, d.Cooler.RemoteID, command)
+	nd, err := change(d.Cooler, ctl)
 	r.mu.Lock()
 	r.cmdAt = time.Now()
 	if err == nil {

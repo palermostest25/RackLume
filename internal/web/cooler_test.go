@@ -22,9 +22,9 @@ import (
 // The whole path: RackPilot -> poll -> API -> admin command -> RackPilot.
 func TestCoolerEndToEnd(t *testing.T) {
 	var mu sync.Mutex
-	on, broken, posts := true, false, 0
+	on, broken, timer, posts := true, false, false, 0
 	unit := func() map[string]any {
-		return map[string]any{"id": "coolzy", "name": "Coolzy", "on": on, "mode": "auto", "reachable": true, "can_control": true, "power_w": 200, "health": "ok", "sampled_at": time.Now()}
+		return map[string]any{"id": "coolzy", "name": "Coolzy", "on": on, "mode": "auto", "reachable": true, "can_control": true, "can_run_timer": timer, "can_configure": timer, "power_w": 200, "health": "ok", "sampled_at": time.Now()}
 	}
 	rp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -40,7 +40,9 @@ func TestCoolerEndToEnd(t *testing.T) {
 		}
 		var in struct{ Command string }
 		json.NewDecoder(r.Body).Decode(&in)
-		on = in.Command == "on"
+		if r.Method == "POST" {
+			on = in.Command == "on"
+		}
 		json.NewEncoder(w).Encode(unit())
 	}))
 	defer rp.Close()
@@ -112,6 +114,20 @@ func TestCoolerEndToEnd(t *testing.T) {
 	if code, _ := call("admin", "POST", "/api/devices/nope/cooler", `{"command":"off"}`); code != 404 {
 		t.Errorf("unknown device: got %d", code)
 	}
+	for _, body := range []string{`{"command":"on","runSec":60}`, `{"command":"on","runSec":90000}`, `{"command":"off","runSec":7200}`} {
+		if code, _ := call("admin", "POST", dev+"/cooler", body); code != 400 {
+			t.Errorf("%s: got %d", body, code)
+		}
+	}
+	if code, b := call("admin", "POST", dev+"/cooler", `{"command":"on","runSec":7200}`); code != 409 {
+		t.Errorf("a RackPilot without timers must not be sent one: %d %s", code, b)
+	}
+	if code, _ := call("tv", "PUT", dev+"/cooler/rule", `{"minOnSec":3600}`); code != 403 {
+		t.Errorf("display changing the rule: got %d", code)
+	}
+	if code, _ := call("admin", "PUT", dev+"/cooler/rule", `{}`); code != 400 {
+		t.Errorf("empty rule: got %d", code)
+	}
 	mu.Lock()
 	if posts != 0 {
 		t.Errorf("%d refused commands reached RackPilot", posts)
@@ -122,6 +138,20 @@ func TestCoolerEndToEnd(t *testing.T) {
 		t.Fatalf("%d %s", code, b)
 	}
 	waitFor(`"name":"Coolzy","on":false`)
+
+	mu.Lock()
+	timer = true
+	mu.Unlock()
+	if code, _ := call("admin", "POST", dev+"/cooler", `{"command":"off"}`); code != 200 { // refreshes what it can do
+		t.Fatal(code)
+	}
+	waitFor(`"canTimer":true`)
+	if code, b := call("admin", "POST", dev+"/cooler", `{"command":"on","runSec":7200}`); code != 200 || !strings.Contains(b, `"on":true`) {
+		t.Errorf("timed run: %d %s", code, b)
+	}
+	if code, b := call("admin", "PUT", dev+"/cooler/rule", `{"minOnSec":3600}`); code != 200 {
+		t.Errorf("rule: %d %s", code, b)
+	}
 
 	// RackPilot refusing its token must not look like the admin being signed out.
 	mu.Lock()

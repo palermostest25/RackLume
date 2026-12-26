@@ -13,6 +13,7 @@ struct DeviceDetailView: View {
     @State private var showAllSensors: Bool = false
     @State private var coolerBusy: String?
     @State private var coolerError: String?
+    @State private var editingRule: CoolerRule?
 
     var body: some View {
         ScrollView {
@@ -187,6 +188,12 @@ struct DeviceDetailView: View {
         .task { await load() }
         .onChange(of: hours) { _, _ in Task { await load() } }
         .refreshable { await load() }
+        .sheet(item: $editingRule) { rule in
+            CoolerRuleSheet(rule: rule) { new in
+                try await store.client.coolerRule(base: store.serverURL, cookie: store.sessionCookie, deviceId: deviceId, rule: new)
+                await load()
+            }
+        }
     }
 
     private func load() async {
@@ -265,6 +272,27 @@ struct DeviceDetailView: View {
                     coolerButton("auto", "Automatic", current: c.mode)
                 }
                 .disabled(coolerBusy != nil)
+                if c.canTimer == true {
+                    Menu {
+                        ForEach([1, 2, 4, 8, 12, 24], id: \.self) { h in
+                            Button("\(h) hour\(h == 1 ? "" : "s"), until \(Date().addingTimeInterval(Double(h) * 3600).formatted(date: .omitted, time: .shortened))") {
+                                Task { await sendCooler("on", runSec: h * 3600) }
+                            }
+                        }
+                    } label: {
+                        coolerRowLabel("Turn on for…", symbol: "timer", busy: coolerBusy == "timer")
+                    }
+                    .disabled(coolerBusy != nil)
+                }
+                if c.canConfigure == true {
+                    Button {
+                        editingRule = CoolerRule(onAboveC: c.onAboveC ?? 32, offAtOrBelowC: c.offAtOrBelowC ?? 30, minOnSec: c.minOnSec ?? 14400, autoEnabled: c.autoEnabled ?? false)
+                    } label: {
+                        coolerRowLabel("Automatic settings", symbol: "slider.horizontal.3", busy: false)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(coolerBusy != nil)
+                }
             } else {
                 Text(c.canControl ? "Sign in as administrator to switch it." : "RackPilot is not accepting commands for it.")
                     .font(.caption)
@@ -273,14 +301,19 @@ struct DeviceDetailView: View {
             if let coolerError {
                 Text(coolerError).font(.subheadline).foregroundStyle(RLTheme.crit)
             }
+            if let auto = c.autoLine {
+                Text(auto).font(.subheadline)
+                    .foregroundStyle(c.autoEnabled == true && c.autoBlocked != true ? RLTheme.teal : RLTheme.warn)
+            }
+            if let left = timeLeft(c.runUntil) { kvRow("Turns off in", left, color: RLTheme.teal) }
             if let left = timeLeft(c.minOnUntil) { kvRow("Stays on at least", "\(left) more", color: RLTheme.teal) }
             if let left = timeLeft(c.autoPausedUntil) { kvRow("Automatic resumes in", left, color: RLTheme.teal) }
             if let t = c.temperatureC {
                 let old = c.temperatureOld ?? false
                 kvRow("Rack air", RLTheme.formatTemp(t, unit: unit) + (old ? " (old)" : ""), color: old ? RLTheme.muted : RLTheme.text)
             }
-            if let t = c.onAboveC { kvRow("Turns on above", RLTheme.formatTemp(t, unit: unit)) }
-            if let t = c.offAtOrBelowC { kvRow("Turns off at or below", RLTheme.formatTemp(t, unit: unit)) }
+            if let t = c.onAboveC { kvRow("Turns on above", Cooler.degrees(t)) }
+            if let t = c.offAtOrBelowC { kvRow("Turns off at or below", Cooler.degrees(t)) }
             if let v = c.todayWh { kvRow("Used today", String(format: "%.2f kWh", v / 1000)) }
             if let v = c.monthWh { kvRow("Used this month", String(format: "%.1f kWh", v / 1000)) }
         }
@@ -303,11 +336,22 @@ struct DeviceDetailView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func sendCooler(_ command: String) async {
-        coolerBusy = command
+    private func coolerRowLabel(_ text: String, symbol: String, busy: Bool) -> some View {
+        HStack {
+            if busy { ProgressView() } else { Image(systemName: symbol) }
+            Text(text)
+        }
+        .font(.subheadline.bold())
+        .foregroundStyle(RLTheme.text)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(RLTheme.surfaceAlt, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func sendCooler(_ command: String, runSec: Int? = nil) async {
+        coolerBusy = runSec == nil ? command : "timer"
         coolerError = nil
         do {
-            try await store.client.coolerCommand(base: store.serverURL, cookie: store.sessionCookie, deviceId: deviceId, command: command)
+            try await store.client.coolerCommand(base: store.serverURL, cookie: store.sessionCookie, deviceId: deviceId, command: command, runSec: runSec)
         } catch {
             coolerError = error.localizedDescription
         }
@@ -477,6 +521,68 @@ struct DeviceDetailView: View {
                 .font(.subheadline.monospacedDigit().weight(.semibold))
                 .foregroundStyle(color)
                 .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+/// When the cooler turns itself on and off. RackPilot keeps and applies these.
+private struct CoolerRuleSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State var rule: CoolerRule
+    let save: (CoolerRule) async throws -> Void
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Turn on automatically when the rack is hot", isOn: $rule.autoEnabled)
+                }
+                Section {
+                    Stepper(value: $rule.onAboveC, in: 10...60, step: 0.5) { row("Turn on above", Cooler.degrees(rule.onAboveC)) }
+                    Stepper(value: $rule.offAtOrBelowC, in: 5...55, step: 0.5) { row("Turn off at or below", Cooler.degrees(rule.offAtOrBelowC)) }
+                    Stepper(value: $rule.minOnSec, in: 0...86400, step: 1800) { row("Run for at least", rule.minOnSec == 0 ? "No minimum" : RLTheme.formatDuration(rule.minOnSec)) }
+                } footer: {
+                    if rule.offAtOrBelowC >= rule.onAboveC {
+                        Text("The turn-off temperature must be below the turn-on temperature.").foregroundStyle(RLTheme.crit)
+                    } else {
+                        Text("After the minimum time it keeps running until the rack is cool enough.")
+                    }
+                }
+                if let error {
+                    Section { Text(error).foregroundStyle(RLTheme.crit) }
+                }
+            }
+            .navigationTitle("Automatic settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saving ? "Saving…" : "Save") { Task { await submit() } }
+                        .disabled(saving || rule.offAtOrBelowC >= rule.onAboveC)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func submit() async {
+        saving = true
+        error = nil
+        do {
+            try await save(rule)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+        saving = false
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(k)
+            Text(v).font(.headline.monospacedDigit()).foregroundStyle(RLTheme.teal)
         }
     }
 }

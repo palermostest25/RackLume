@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import org.json.JSONObject;
+
 import java.util.Locale;
 import java.util.Set;
 
@@ -159,7 +161,7 @@ public final class DeviceDetailActivity extends Activity {
                         for (int j = 0; j < row.getChildCount(); j++) row.getChildAt(j).setEnabled(false);
                         row.setAlpha(0.6f);
                         b.setText("Switching…");
-                        sendCooler(cmd);
+                        sendCooler(cmd, 0);
                     }
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -167,18 +169,35 @@ public final class DeviceDetailActivity extends Activity {
                 row.addView(b, lp);
             }
             sec.addView(row);
+            if (c.canTimer) {
+                TextView timer = Theme.button(this, "Turn on for…", false);
+                timer.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pickRunTime(); } });
+                sec.addView(timer, spaced());
+            }
+            if (c.canConfigure) {
+                TextView settings = Theme.button(this, "Automatic settings", false);
+                settings.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { editCoolerRule(c); } });
+                sec.addView(settings, spaced());
+            }
         } else {
             TextView note = Theme.text(this, c.canControl ? "Sign in as administrator to switch it." : "RackPilot is not accepting commands for it.", 12f, Theme.MUTED, false);
             note.setPadding(0, Theme.dp(this, 8), 0, Theme.dp(this, 6));
             sec.addView(note);
         }
+        String auto = c.autoLine();
+        if (auto != null) {
+            TextView a = Theme.text(this, auto, 13f, Boolean.TRUE.equals(c.autoEnabled) && !c.autoBlocked ? Theme.TEAL : Theme.WARN, false);
+            a.setPadding(0, Theme.dp(this, 4), 0, Theme.dp(this, 4));
+            sec.addView(a);
+        }
+        addLeft(sec, "Turns off in", c.runUntil, "");
         addLeft(sec, "Stays on at least", c.minOnUntil, " more");
         addLeft(sec, "Automatic resumes in", c.autoPausedUntil, "");
         if (c.temperatureC != null) {
             addRow(sec, "Rack air", Theme.formatTemp(c.temperatureC, tempUnit) + (c.temperatureOld ? " (old)" : ""), c.temperatureOld ? Theme.MUTED : Theme.TEXT);
         }
-        if (c.onAboveC != null) addRow(sec, "Turns on above", Theme.formatTemp(c.onAboveC, tempUnit), Theme.TEXT);
-        if (c.offAtOrBelowC != null) addRow(sec, "Turns off at or below", Theme.formatTemp(c.offAtOrBelowC, tempUnit), Theme.TEXT);
+        if (c.onAboveC != null) addRow(sec, "Turns on above", Models.Cooler.num(c.onAboveC) + " °C", Theme.TEXT);
+        if (c.offAtOrBelowC != null) addRow(sec, "Turns off at or below", Models.Cooler.num(c.offAtOrBelowC) + " °C", Theme.TEXT);
         if (c.todayWh != null) addRow(sec, "Used today", String.format(Locale.US, "%.2f kWh", c.todayWh / 1000), Theme.TEXT);
         if (c.monthWh != null) addRow(sec, "Used this month", String.format(Locale.US, "%.1f kWh", c.monthWh / 1000), Theme.TEXT);
     }
@@ -189,14 +208,92 @@ public final class DeviceDetailActivity extends Activity {
         if (s > 0) addRow(sec, label, Theme.formatDuration(Math.max(60, s)) + suffix, Theme.TEAL);
     }
 
-    private void sendCooler(final String command) {
+    private LinearLayout.LayoutParams spaced() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Theme.dp(this, 8);
+        return lp;
+    }
+
+    private void pickRunTime() {
+        final int[] hours = {1, 2, 4, 8, 12, 24};
+        String[] labels = new String[hours.length];
+        java.text.DateFormat tf = android.text.format.DateFormat.getTimeFormat(this);
+        for (int i = 0; i < hours.length; i++) {
+            labels[i] = hours[i] + (hours[i] == 1 ? " hour" : " hours") + "  (until " + tf.format(new java.util.Date(System.currentTimeMillis() + hours[i] * 3600000L)) + ")";
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Turn on for")
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dlg, int which) { sendCooler("on", hours[which] * 3600); }
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private android.widget.EditText numberField(LinearLayout form, String label, double value) {
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setPadding(0, Theme.dp(this, 12), 0, 0);
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setText(Models.Cooler.num(value));
+        e.setContentDescription(label);
+        form.addView(l);
+        form.addView(e);
+        return e;
+    }
+
+    private void editCoolerRule(Models.Cooler c) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int p = Theme.dp(this, 22);
+        form.setPadding(p, Theme.dp(this, 10), p, 0);
+        final android.widget.Switch auto = new android.widget.Switch(this);
+        auto.setText("Turn on automatically when the rack is hot");
+        auto.setChecked(Boolean.TRUE.equals(c.autoEnabled));
+        form.addView(auto);
+        final android.widget.EditText on = numberField(form, "Turn on above (°C)", c.onAboveC == null ? 32 : c.onAboveC);
+        final android.widget.EditText off = numberField(form, "Turn off at or below (°C)", c.offAtOrBelowC == null ? 30 : c.offAtOrBelowC);
+        final android.widget.EditText hrs = numberField(form, "Run for at least (hours)", Math.round(c.minOnSec / 360.0) / 10.0);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this).setTitle("Automatic settings").setView(scroll)
+                .setPositiveButton("Save", null).setNegativeButton(android.R.string.cancel, null).create();
+        dlg.show();
+        // Set here so a wrong value keeps the dialog open.
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    double a = Double.parseDouble(on.getText().toString()), b = Double.parseDouble(off.getText().toString()), h = Double.parseDouble(hrs.getText().toString());
+                    if (b >= a) { off.setError("Must be below the turn-on temperature"); return; }
+                    if (h > 24) { hrs.setError("24 hours at most"); return; }
+                    final JSONObject rule = new JSONObject().put("onAboveC", a).put("offAtOrBelowC", b)
+                            .put("minOnSec", Math.round(h * 3600)).put("autoEnabled", auto.isChecked());
+                    dlg.dismiss();
+                    runCooler("Settings not saved", new CoolerCall() {
+                        @Override public void run(String base, String cookie) throws Exception { ApiClient.coolerRule(base, cookie, deviceId, rule); }
+                    });
+                } catch (NumberFormatException | org.json.JSONException e) {
+                    android.widget.Toast.makeText(DeviceDetailActivity.this, "Enter a number in every field", android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private interface CoolerCall { void run(String base, String cookie) throws Exception; }
+
+    private void sendCooler(final String command, final int runSec) {
+        runCooler("Cooler not switched", new CoolerCall() {
+            @Override public void run(String base, String cookie) throws Exception { ApiClient.coolerCommand(base, cookie, deviceId, command, runSec); }
+        });
+    }
+
+    private void runCooler(final String failTitle, final CoolerCall call) {
         final String base = Prefs.server(this);
         final String cookie = Prefs.sessionCookie(this);
         new Thread(new Runnable() {
             @Override public void run() {
                 String err = null;
                 try {
-                    ApiClient.coolerCommand(base, cookie, deviceId, command);
+                    call.run(base, cookie);
                 } catch (Exception e) {
                     err = e.getMessage() == null ? "No answer from RackLume" : e.getMessage();
                 }
@@ -206,7 +303,7 @@ public final class DeviceDetailActivity extends Activity {
                         if (isFinishing() || isDestroyed()) return;
                         if (msg != null) {
                             new android.app.AlertDialog.Builder(DeviceDetailActivity.this)
-                                    .setTitle("Cooler not switched").setMessage(msg)
+                                    .setTitle(failTitle).setMessage(msg)
                                     .setPositiveButton(android.R.string.ok, null).show();
                         }
                         load();

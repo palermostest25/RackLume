@@ -337,7 +337,7 @@ function EnvBody({ d, unit }: { d: CardDevice; unit: Unit }) {
 
 function CoolerBody({ d, unit }: { d: CardDevice; unit: Unit }) {
   const c = d.cooler!;
-  const min = timeLeft(c.minOnUntil), paused = timeLeft(c.autoPausedUntil);
+  const run = timeLeft(c.runUntil), min = timeLeft(c.minOnUntil), paused = timeLeft(c.autoPausedUntil);
   return (
     <div class="cooler">
       <div class={`cooler-state ${c.on === true ? 'on' : c.on === false ? 'off' : 'unknown'}`}>
@@ -346,7 +346,7 @@ function CoolerBody({ d, unit }: { d: CardDevice; unit: Unit }) {
       </div>
       <div class="facts-col">
         {c.powerW !== undefined && <KV k="Draw">{Math.round(c.powerW)} W</KV>}
-        {min ? <KV k="Stays on">{min}</KV> : paused ? <KV k="Auto in">{paused}</KV>
+        {run ? <KV k="Turns off in">{run}</KV> : min ? <KV k="Stays on">{min}</KV> : paused ? <KV k="Auto in">{paused}</KV>
           : c.temperatureC !== undefined && !c.temperatureOld ? <KV k="Rack air">{temp(c.temperatureC, unit)}°</KV> : null}
       </div>
     </div>

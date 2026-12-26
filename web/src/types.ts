@@ -20,7 +20,8 @@ export interface Cooler {
   powerW?: number; todayWh?: number; monthWh?: number;
   temperatureC?: number; temperatureAt?: string; temperatureOld?: boolean;
   onAboveC?: number; offAtOrBelowC?: number; minOnSec?: number;
-  onSince?: string; minOnUntil?: string; autoPausedUntil?: string; reason?: string;
+  canTimer?: boolean; canConfigure?: boolean; autoEnabled?: boolean; autoBlocked?: boolean;
+  onSince?: string; minOnUntil?: string; runUntil?: string; autoPausedUntil?: string; reason?: string;
 }
 export interface Port { n: number; name?: string; up: boolean; speedMbps?: number; poe?: boolean; uplink?: boolean; sfp?: boolean; disabled?: boolean; rateBps?: number }
 export interface Network {

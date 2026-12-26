@@ -7,11 +7,14 @@ package demo
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"math"
 	"sync"
 	"time"
 
 	"github.com/palermostest25/RackLume/internal/model"
+	"github.com/palermostest25/RackLume/internal/sources"
 )
 
 // Source is the demo generator.
@@ -22,44 +25,88 @@ type Source struct {
 	on      bool
 	mode    string
 	changed time.Time
+	until   time.Time // end of a timed run
+	rule    sources.CoolerRule
 }
 
 // New returns a demo source.
 func New() *Source {
 	now := time.Now()
-	return &Source{start: now, on: true, mode: "auto", changed: now.Add(-95 * time.Minute)}
+	return &Source{start: now, on: true, mode: "auto", changed: now.Add(-95 * time.Minute),
+		rule: sources.CoolerRule{OnAboveC: f(32), OffAtOrBelowC: f(30), MinOnSec: ptr(4 * 3600), AutoEnabled: ptr(true)}}
 }
 
 // Command implements sources.Controller for the simulated cooler.
-func (s *Source) Command(_ context.Context, _, command string) (model.Device, error) {
+func (s *Source) Command(_ context.Context, _, command string, runSec int) (model.Device, error) {
 	now := time.Now()
 	s.mu.Lock()
 	if on := command != "off"; command != "auto" && on != s.on {
 		s.on, s.changed = on, now
 	}
-	s.mode = command
+	s.mode, s.until = command, time.Time{}
+	if runSec > 0 {
+		s.until = now.Add(time.Duration(runSec) * time.Second)
+	}
 	s.mu.Unlock()
 	return s.cooler(now), nil
 }
 
-const coolerMinOn = 4 * time.Hour
+// SetRule implements sources.Controller for the simulated cooler.
+func (s *Source) SetRule(_ context.Context, _ string, r sources.CoolerRule) (model.Device, error) {
+	s.mu.Lock()
+	n := s.rule
+	if r.OnAboveC != nil {
+		n.OnAboveC = r.OnAboveC
+	}
+	if r.OffAtOrBelowC != nil {
+		n.OffAtOrBelowC = r.OffAtOrBelowC
+	}
+	if r.MinOnSec != nil {
+		n.MinOnSec = r.MinOnSec
+	}
+	if r.AutoEnabled != nil {
+		n.AutoEnabled = r.AutoEnabled
+	}
+	ok := *n.OnAboveC > *n.OffAtOrBelowC
+	if ok {
+		s.rule = n
+	}
+	s.mu.Unlock()
+	if !ok {
+		return model.Device{}, errors.New("the off temperature must be below the on temperature")
+	}
+	return s.cooler(time.Now()), nil
+}
+
+func ptr[T any](v T) *T { return &v }
+
+const coolerPause = 4 * time.Hour
 
 func (s *Source) cooler(now time.Time) model.Device {
 	s.mu.Lock()
-	on, mode, changed := s.on, s.mode, s.changed
+	if !s.until.IsZero() && now.After(s.until) {
+		s.on, s.mode, s.changed, s.until = false, "auto", s.until, time.Time{}
+	}
+	on, mode, changed, runUntil, rule := s.on, s.mode, s.changed, s.until, s.rule
 	s.mu.Unlock()
-	watts, reason := 0.6, "Off: rack air is below 32 °C"
+	watts, reason := 0.6, fmt.Sprintf("Off: rack air is below %g °C", *rule.OnAboveC)
 	c := &model.Cooler{RemoteID: "cooler", On: &on, Mode: mode, Reachable: true, CanControl: true, TodayWh: f(1840), MonthWh: f(31200),
-		TemperatureC: f(31.2), TemperatureAt: &now, OnAboveC: f(32), OffAtOrBelowC: f(30), MinOnSec: int(coolerMinOn.Seconds())}
+		TemperatureC: f(31.2), TemperatureAt: &now, OnAboveC: rule.OnAboveC, OffAtOrBelowC: rule.OffAtOrBelowC, MinOnSec: *rule.MinOnSec,
+		CanTimer: true, CanConfigure: true, AutoEnabled: rule.AutoEnabled}
 	if on {
-		until := changed.Add(coolerMinOn)
-		watts, reason = 212, "On: rack air went above 32 °C"
+		until := changed.Add(time.Duration(*rule.MinOnSec) * time.Second)
+		watts, reason = 212, "On: rack air was too warm"
 		if mode == "on" {
 			reason = "Switched on by hand"
 		}
-		c.OnSince, c.MinOnUntil = &changed, &until
+		c.OnSince = &changed
+		if !runUntil.IsZero() {
+			c.RunUntil = &runUntil
+		} else if until.After(now) {
+			c.MinOnUntil = &until
+		}
 	} else if mode == "off" {
-		until := changed.Add(coolerMinOn)
+		until := changed.Add(coolerPause)
 		reason, c.AutoPausedUntil = "Switched off by hand", &until
 	}
 	c.PowerW, c.Reason = f(watts), reason

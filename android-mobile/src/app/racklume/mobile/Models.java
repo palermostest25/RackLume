@@ -164,8 +164,10 @@ final class Models {
     /** A rack cooler switched by RackPilot. {@code on} is null when its state isn't known right now. */
     static final class Cooler {
         Boolean on;
-        String mode, reason, temperatureAt, onSince, minOnUntil, autoPausedUntil;
-        boolean canControl, temperatureOld;
+        String mode, reason, temperatureAt, onSince, minOnUntil, runUntil, autoPausedUntil;
+        boolean canControl, canTimer, canConfigure, autoBlocked, temperatureOld;
+        Boolean autoEnabled;
+        int minOnSec;
         Double powerW, todayWh, monthWh, temperatureC, onAboveC, offAtOrBelowC;
 
         static Cooler parse(JSONObject o) {
@@ -174,6 +176,12 @@ final class Models {
             c.on = !o.has("on") || o.isNull("on") ? null : (Boolean) o.optBoolean("on");
             c.mode = o.optString("mode", "");
             c.canControl = o.optBoolean("canControl", false);
+            c.canTimer = o.optBoolean("canTimer", false);
+            c.canConfigure = o.optBoolean("canConfigure", false);
+            c.autoBlocked = o.optBoolean("autoBlocked", false);
+            c.autoEnabled = !o.has("autoEnabled") || o.isNull("autoEnabled") ? null : (Boolean) o.optBoolean("autoEnabled");
+            c.minOnSec = o.optInt("minOnSec", 0);
+            c.runUntil = optStr(o, "runUntil");
             c.reason = optStr(o, "reason");
             c.powerW = optDouble(o, "powerW");
             c.todayWh = optDouble(o, "todayWh");
@@ -191,6 +199,20 @@ final class Models {
 
         String stateText() { return on == null ? "Unknown" : on ? "On" : "Off"; }
         int color() { return on == null ? Theme.MUTED : on ? Theme.TEAL : Theme.TEXT; }
+
+        /** One line on what the temperature rule will do. */
+        String autoLine() {
+            if (autoEnabled == null) return null;
+            if (!autoEnabled) return "Automatic is off: it only runs when you turn it on";
+            if (autoBlocked) return "Automatic can't act: RackPilot's master switch is off";
+            if (autoPausedUntil != null && Theme.parseIsoMillis(autoPausedUntil) > System.currentTimeMillis()) return "Automatic is paused after you turned it off";
+            StringBuilder b = new StringBuilder("Automatic is on");
+            if (onAboveC != null) b.append(": starts above ").append(num(onAboveC)).append(" °C");
+            if (minOnSec > 0) b.append(", runs at least ").append(Theme.formatDuration(minOnSec));
+            return b.toString();
+        }
+
+        static String num(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v); }
 
         /** "On · automatic · 212 W" */
         String line() {
