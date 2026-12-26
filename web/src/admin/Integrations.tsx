@@ -16,7 +16,7 @@ export function Integrations() {
   return (
     <>
       <h1>Integrations</h1>
-      <p class="lead">Data sources RackLume reads from. All are read-only: RackLume never changes settings on your devices.</p>
+      <p class="lead">Data sources RackLume reads from. RackLume only reads: it never changes settings on your devices. The one thing it can switch is the rack cooler, through RackPilot, when an administrator asks.</p>
       <div class="box tbl-wrap">
         {ints.length === 0 ? <p class="muted">No integrations yet. The wallboard shows DEMO data until one produces devices.</p> : (
           <table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Devices</th><th>Last success</th><th /></tr></thead><tbody>

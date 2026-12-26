@@ -11,6 +11,8 @@ struct DeviceDetailView: View {
     @State private var errorMsg: String?
     @State private var hours: Int = 24
     @State private var showAllSensors: Bool = false
+    @State private var coolerBusy: String?
+    @State private var coolerError: String?
 
     var body: some View {
         ScrollView {
@@ -28,6 +30,10 @@ struct DeviceDetailView: View {
                                     .foregroundStyle(r.severity == "critical" ? RLTheme.crit : (r.severity == "warning" ? RLTheme.warn : RLTheme.muted))
                             }
                         }
+                    }
+
+                    if let cooler = d.cooler {
+                        coolerSection(cooler, canControl: detail.canControl ?? false, unit: tu)
                     }
 
                     if let ups = d.ups {
@@ -242,6 +248,77 @@ struct DeviceDetailView: View {
                 height: 195
             )
         }
+    }
+
+    private func coolerSection(_ c: Cooler, canControl: Bool, unit: String) -> some View {
+        sectionCard("Cooler") {
+            Text(c.line)
+                .font(.title3.bold())
+                .foregroundStyle(c.on == true ? RLTheme.teal : (c.on == nil ? RLTheme.muted : RLTheme.text))
+            if let reason = c.reason {
+                Text(reason).font(.subheadline).foregroundStyle(RLTheme.muted)
+            }
+            if canControl {
+                HStack(spacing: 8) {
+                    coolerButton("on", "On", current: c.mode)
+                    coolerButton("off", "Off", current: c.mode)
+                    coolerButton("auto", "Automatic", current: c.mode)
+                }
+                .disabled(coolerBusy != nil)
+            } else {
+                Text(c.canControl ? "Sign in as administrator to switch it." : "RackPilot is not accepting commands for it.")
+                    .font(.caption)
+                    .foregroundStyle(RLTheme.muted)
+            }
+            if let coolerError {
+                Text(coolerError).font(.subheadline).foregroundStyle(RLTheme.crit)
+            }
+            if let left = timeLeft(c.minOnUntil) { kvRow("Stays on at least", "\(left) more", color: RLTheme.teal) }
+            if let left = timeLeft(c.autoPausedUntil) { kvRow("Automatic resumes in", left, color: RLTheme.teal) }
+            if let t = c.temperatureC {
+                let old = c.temperatureOld ?? false
+                kvRow("Rack air", RLTheme.formatTemp(t, unit: unit) + (old ? " (old)" : ""), color: old ? RLTheme.muted : RLTheme.text)
+            }
+            if let t = c.onAboveC { kvRow("Turns on above", RLTheme.formatTemp(t, unit: unit)) }
+            if let t = c.offAtOrBelowC { kvRow("Turns off at or below", RLTheme.formatTemp(t, unit: unit)) }
+            if let v = c.todayWh { kvRow("Used today", String(format: "%.2f kWh", v / 1000)) }
+            if let v = c.monthWh { kvRow("Used this month", String(format: "%.1f kWh", v / 1000)) }
+        }
+    }
+
+    private func coolerButton(_ command: String, _ label: String, current: String) -> some View {
+        let selected = current == command
+        return Button {
+            Task { await sendCooler(command) }
+        } label: {
+            Group {
+                if coolerBusy == command { ProgressView() } else { Text(label) }
+            }
+            .font(.subheadline.bold())
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(selected ? RLTheme.bg : RLTheme.text)
+            .background(selected ? RLTheme.teal : RLTheme.surfaceAlt, in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func sendCooler(_ command: String) async {
+        coolerBusy = command
+        coolerError = nil
+        do {
+            try await store.client.coolerCommand(base: store.serverURL, cookie: store.sessionCookie, deviceId: deviceId, command: command)
+        } catch {
+            coolerError = error.localizedDescription
+        }
+        await load()
+        coolerBusy = nil
+    }
+
+    private func timeLeft(_ iso: String?) -> String? {
+        guard let iso, let until = RLTheme.parseISO(iso) else { return nil }
+        let s = until.timeIntervalSinceNow
+        return s > 0 ? RLTheme.formatDuration(max(60, Int(s))) : nil
     }
 
     private func heroCard(_ d: CardDevice, link: String?) -> some View {

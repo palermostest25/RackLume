@@ -43,6 +43,7 @@ func Compose(in []model.Device, st *store.State, now time.Time) (visible, hidden
 	// behind a fresh host agent.
 	for i := range devs {
 		freshness(&devs[i], st, now)
+		forgetCooler(&devs[i])
 	}
 
 	// 2. Operator-confirmed merges.
@@ -146,6 +147,22 @@ func freshness(d *model.Device, st *store.State, now time.Time) {
 	}
 }
 
+// forgetCooler stops an out-of-date cooler from showing as on or off. The
+// input is shared with the poller, so it changes a copy.
+func forgetCooler(d *model.Device) {
+	if d.Cooler == nil || d.Status == "" {
+		return
+	}
+	c := *d.Cooler
+	c.Forget()
+	d.Cooler = &c
+	power := append([]model.Sensor(nil), d.Power...)
+	for i := range power {
+		power[i].Valid = false
+	}
+	d.Power = power
+}
+
 func human(d time.Duration) string {
 	switch {
 	case d < time.Minute:
@@ -199,6 +216,9 @@ func mergeInto(t *model.Device, s model.Device) {
 	}
 	if t.Network == nil {
 		t.Network = s.Network
+	}
+	if t.Cooler == nil {
+		t.Cooler = s.Cooler
 	}
 	t.GPUs = append(t.GPUs, s.GPUs...)
 	t.Volumes = append(t.Volumes, s.Volumes...)
@@ -479,6 +499,8 @@ func sourceLabel(s model.Device) string {
 			return "TrueNAS"
 		case "fancontrol":
 			return "Fan Control"
+		case "rackpilot":
+			return "RackPilot"
 		}
 		return strings.ToUpper(s.Sources[0].Type)
 	}

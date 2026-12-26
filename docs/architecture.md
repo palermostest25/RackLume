@@ -14,7 +14,7 @@
 
 | Package | Role |
 |---|---|
-| `sources/*` | One adapter per integration type: `pulse`, `nut`, `snmp`, `redfish`, `fancontrol`, `httpsensor`, `demo`. Each one implements `Poll(ctx) ([]model.Device, error)` and registers a `Spec`. The admin UI renders the integration form from that spec, so adding an adapter needs no UI work. |
+| `sources/*` | One adapter per integration type: `pulse`, `nut`, `snmp`, `redfish`, `fancontrol`, `rackpilot`, `httpsensor`, `demo`. Each one implements `Poll(ctx) ([]model.Device, error)` and registers a `Spec`. The admin UI renders the integration form from that spec, so adding an adapter needs no UI work. An adapter may also implement `Controller`; only `rackpilot` does, to forward on/off/auto for the rack cooler (`POST /api/devices/{id}/cooler`, administrators only). |
 | `sources/pulse` | Pages through `/api/resources` (agents, PBS, storage, Ceph, physical disks, guests). It normalizes Pulse's model into RackLume's model: one device per host, socket-aware CPU temperatures from lm-sensors, SMART per drive, volumes de-duplicated, and one shared-storage device. Contract tests (`normalize_test.go`) run against scrubbed fixtures captured from a real dual-socket PVE host. |
 | `engine` | Runs each integration on its own interval. It restarts a runner only when its config or secrets change. If a poll fails, it keeps the last good data and lets it age into Stale/Offline. On each change it composes a view: freshness → operator merges → overrides → thresholds → status → primary sensor. It also keeps a 2-hour in-memory history for sparklines. |
 | `model` | The normalized device model. Missing values are `nil` (unknown), never 0. |

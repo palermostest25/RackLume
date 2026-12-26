@@ -208,6 +208,20 @@ html.wall body { overflow: hidden; }
 .ap-big small { font-family: var(--cond); font-size: .45em; color: var(--muted); margin-left: .3em; letter-spacing: .08em; text-transform: uppercase; }
 .ap.off { color: var(--muted); font-size: .9rem; }
 
+/* Cooler */
+.th-cooler.on b { color: var(--accent); }
+.cooler { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.cooler .facts-col { flex: 1; min-width: 7rem; }
+.cooler-state { display: flex; gap: .7rem; align-items: center; color: var(--muted); }
+.cooler-state .icon { width: 2.2rem; height: 2.2rem; }
+.cooler-state b { display: block; font-family: var(--mono); font-size: 1.9rem; font-weight: 500; line-height: 1.05; color: var(--text); }
+.cooler-state span { font-size: .82rem; }
+.cooler-state.on .icon, .cooler-state.on b { color: var(--accent); }
+.cooler-state.unknown b { font-size: 1.4rem; color: var(--stale); }
+.cooler-seg { display: flex; margin: .3rem 0; }
+.cooler-seg button { flex: 1; min-height: 2.6rem; font-size: 1rem; }
+.cooler-seg button:disabled { cursor: progress; opacity: .7; }
+
 /* UPS */
 .ups-top { display: flex; gap: .8rem; align-items: center; }
 .ups-batt { position: relative; width: 1.5rem; height: 3rem; border: 2px solid var(--line-2); border-radius: 3px; display: flex; align-items: flex-end; padding: 2px; }

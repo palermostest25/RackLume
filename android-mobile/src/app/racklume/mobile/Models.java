@@ -161,6 +161,61 @@ final class Models {
         }
     }
 
+    /** A rack cooler switched by RackPilot. {@code on} is null when its state isn't known right now. */
+    static final class Cooler {
+        Boolean on;
+        String mode, reason, temperatureAt, onSince, minOnUntil, autoPausedUntil;
+        boolean canControl, temperatureOld;
+        Double powerW, todayWh, monthWh, temperatureC, onAboveC, offAtOrBelowC;
+
+        static Cooler parse(JSONObject o) {
+            if (o == null) return null;
+            Cooler c = new Cooler();
+            c.on = !o.has("on") || o.isNull("on") ? null : (Boolean) o.optBoolean("on");
+            c.mode = o.optString("mode", "");
+            c.canControl = o.optBoolean("canControl", false);
+            c.reason = optStr(o, "reason");
+            c.powerW = optDouble(o, "powerW");
+            c.todayWh = optDouble(o, "todayWh");
+            c.monthWh = optDouble(o, "monthWh");
+            c.temperatureC = optDouble(o, "temperatureC");
+            c.temperatureAt = optStr(o, "temperatureAt");
+            c.temperatureOld = o.optBoolean("temperatureOld", false);
+            c.onAboveC = optDouble(o, "onAboveC");
+            c.offAtOrBelowC = optDouble(o, "offAtOrBelowC");
+            c.onSince = optStr(o, "onSince");
+            c.minOnUntil = optStr(o, "minOnUntil");
+            c.autoPausedUntil = optStr(o, "autoPausedUntil");
+            return c;
+        }
+
+        String stateText() { return on == null ? "Unknown" : on ? "On" : "Off"; }
+        int color() { return on == null ? Theme.MUTED : on ? Theme.TEAL : Theme.TEXT; }
+
+        /** "On · automatic · 212 W" */
+        String line() {
+            StringBuilder b = new StringBuilder(stateText());
+            if ("auto".equals(mode)) b.append(" · automatic");
+            else if (!mode.isEmpty()) b.append(" · manual");
+            if (powerW != null) b.append(" · ").append(Math.round(powerW)).append(" W");
+            return b.toString();
+        }
+    }
+
+    static final class CoolerSummary {
+        String deviceId, name, status;
+        Cooler cooler;
+        static CoolerSummary parse(JSONObject o) {
+            if (o == null) return null;
+            CoolerSummary s = new CoolerSummary();
+            s.deviceId = o.optString("deviceId", "");
+            s.name = o.optString("name", "Cooler");
+            s.status = o.optString("status", "ok");
+            s.cooler = Cooler.parse(o);
+            return s;
+        }
+    }
+
     static final class Port {
         int n;
         String name;
@@ -310,6 +365,7 @@ final class Models {
         Long uptimeSec;
         Usage memory, swap;
         UPS ups;
+        Cooler cooler;
         NetworkInfo network;
         Count guests, apps;
         DiskSummary diskSummary;
@@ -360,6 +416,7 @@ final class Models {
             d.memory = Usage.parse(o.optJSONObject("memory"));
             d.swap = Usage.parse(o.optJSONObject("swap"));
             d.ups = UPS.parse(o.optJSONObject("ups"));
+            d.cooler = Cooler.parse(o.optJSONObject("cooler"));
             d.network = NetworkInfo.parse(o.optJSONObject("network"));
             d.guests = Count.parse(o.optJSONObject("guests"));
             d.apps = Count.parse(o.optJSONObject("apps"));
@@ -533,6 +590,7 @@ final class Models {
         Reading ambient, humidity, hottest;
         UpsSummary ups;
         WanSummary wan;
+        CoolerSummary cooler;
         List<ProblemItem> problems = new ArrayList<>();
         List<ThermalRow> thermal = new ArrayList<>();
 
@@ -550,6 +608,7 @@ final class Models {
             s.hottest = Reading.parse(o.optJSONObject("hottest"));
             s.ups = UpsSummary.parse(o.optJSONObject("ups"));
             s.wan = WanSummary.parse(o.optJSONObject("wan"));
+            s.cooler = CoolerSummary.parse(o.optJSONObject("cooler"));
             JSONArray pa = o.optJSONArray("problems");
             if (pa != null) for (int i = 0; i < pa.length(); i++) {
                 JSONObject x = pa.optJSONObject(i); if (x != null) s.problems.add(ProblemItem.parse(x));
@@ -823,6 +882,7 @@ final class Models {
         List<TempSeries> tempSeries = new ArrayList<>();
         int hours = 24;
         int retentionHours = 24;
+        boolean canControl;
         List<SourceRef> sources = new ArrayList<>();
         String link;
 
@@ -831,6 +891,7 @@ final class Models {
             JSONObject dev = o.optJSONObject("device");
             if (dev != null) dd.device = Device.parse(dev);
             dd.link = optStr(o, "link");
+            dd.canControl = o.optBoolean("canControl", false);
             dd.hours = o.optInt("hours", 24);
             dd.retentionHours = o.optInt("retentionHours", 24);
             JSONArray ha = o.optJSONArray("history");

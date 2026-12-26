@@ -182,6 +182,39 @@ type UPS struct {
 	OutputV     *float64 `json:"outputV,omitempty"`
 }
 
+// Cooler is a rack cooler that another controller (RackPilot) switches.
+type Cooler struct {
+	Integration string `json:"-"` // which integration takes its commands
+	RemoteID    string `json:"-"`
+
+	On         *bool  `json:"on"`   // null: not known right now
+	Mode       string `json:"mode"` // on | off | auto
+	Reachable  bool   `json:"reachable"`
+	CanControl bool   `json:"canControl"`
+
+	PowerW  *float64 `json:"powerW,omitempty"`
+	TodayWh *float64 `json:"todayWh,omitempty"`
+	MonthWh *float64 `json:"monthWh,omitempty"`
+
+	TemperatureC   *float64   `json:"temperatureC,omitempty"`
+	TemperatureAt  *time.Time `json:"temperatureAt,omitempty"`
+	TemperatureOld bool       `json:"temperatureOld,omitempty"`
+
+	OnAboveC        *float64   `json:"onAboveC,omitempty"`
+	OffAtOrBelowC   *float64   `json:"offAtOrBelowC,omitempty"`
+	MinOnSec        int        `json:"minOnSec,omitempty"`
+	OnSince         *time.Time `json:"onSince,omitempty"`
+	MinOnUntil      *time.Time `json:"minOnUntil,omitempty"`
+	AutoPausedUntil *time.Time `json:"autoPausedUntil,omitempty"`
+	Reason          string     `json:"reason,omitempty"`
+}
+
+// Forget drops what is only true of a live reading, so an old state can't be
+// shown as the current one.
+func (c *Cooler) Forget() {
+	c.On, c.PowerW, c.OnSince, c.MinOnUntil, c.Reason = nil, nil, nil, nil, ""
+}
+
 // Network holds switch/router summary readings.
 type Network struct {
 	PortsUp    int      `json:"portsUp"`
@@ -297,6 +330,7 @@ type Device struct {
 	Disks   []Disk   `json:"disks,omitempty"`
 	UPS     *UPS     `json:"ups,omitempty"`
 	Network *Network `json:"network,omitempty"`
+	Cooler  *Cooler  `json:"cooler,omitempty"`
 
 	Guests    *GuestCount `json:"guests,omitempty"`
 	GuestList []Guest     `json:"guestList,omitempty"`

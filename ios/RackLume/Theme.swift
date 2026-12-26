@@ -62,6 +62,7 @@ enum RLTheme {
         case "ups": return "bolt.batteryblock.fill"
         case "environment", "thermometer": return "thermometer.medium"
         case "bmc": return "cpu"
+        case "cooler": return "snowflake"
         case "service": return "checklist"
         default: return "cube.fill"
         }

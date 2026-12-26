@@ -3,7 +3,9 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -182,6 +184,18 @@ type Summary struct {
 	// wallboard's always-visible temperature strip.
 	Thermal []ThermalRow `json:"thermal,omitempty"`
 	WAN     *WANReading  `json:"wan,omitempty"`
+	Cooler  *CoolerState `json:"cooler,omitempty"`
+}
+
+// CoolerState is the rack cooler in the top strip. On is null when the state
+// is not known right now.
+type CoolerState struct {
+	DeviceID string       `json:"deviceId"`
+	Name     string       `json:"name"`
+	On       *bool        `json:"on"`
+	Mode     string       `json:"mode"`
+	PowerW   *float64     `json:"powerW,omitempty"`
+	Status   model.Status `json:"status"`
 }
 
 // TempPoint is one temperature with the thresholds that colour it.
@@ -491,6 +505,12 @@ func summarize(devs []model.Device, b store.Board) Summary {
 	}
 	s.Thermal = thermalRows(devs)
 	s.WAN = wanReading(devs)
+	for _, d := range devs {
+		if c := d.Cooler; c != nil {
+			s.Cooler = &CoolerState{DeviceID: d.ID, Name: d.Name, On: c.On, Mode: c.Mode, PowerW: c.PowerW, Status: d.Status}
+			break
+		}
+	}
 	return s
 }
 
@@ -875,6 +895,8 @@ func (s *Server) handleDevice(w http.ResponseWriter, r *http.Request) {
 		MaxPoints:     300,
 		IgnoreHidden:  true,
 	})
+	p := s.who(r)
+	isAdmin := p != nil && p.Role == "admin"
 	writeJSON(w, 200, map[string]any{
 		"device":         d,
 		"history":        s.eng.HistorySince(d.ID, since),
@@ -884,7 +906,34 @@ func (s *Server) handleDevice(w http.ResponseWriter, r *http.Request) {
 		"sources":        srcs,
 		"link":           link,
 		"demo":           v.Demo,
+		"canControl":     d.Cooler != nil && d.Cooler.CanControl && isAdmin,
 	})
+}
+
+// handleCooler passes an administrator's on/off/auto to the system that owns
+// the cooler and answers with the state it read back.
+func (s *Server) handleCooler(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Command string `json:"command"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	id := r.PathValue("id")
+	// Seen through even if the browser goes away: half a command helps nobody.
+	c, err := s.eng.Command(context.WithoutCancel(r.Context()), id, in.Command)
+	switch {
+	case errors.Is(err, engine.ErrBadCommand):
+		writeErr(w, 400, err.Error())
+	case errors.Is(err, engine.ErrNoCooler):
+		writeErr(w, 404, err.Error())
+	case err != nil:
+		s.lg.Warn("cooler command failed", "device", id, "command", in.Command, "err", err)
+		writeErr(w, 502, err.Error())
+	default:
+		s.lg.Info("cooler command", "device", id, "command", in.Command)
+		writeJSON(w, 200, map[string]any{"cooler": c})
+	}
 }
 
 var _ = engine.Point{}

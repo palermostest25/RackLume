@@ -3,7 +3,7 @@
 // in the rack at a glance, plus the Internet connection and the UPS.
 import type { Summary, ThermalRow, TempPoint } from '../types';
 import { Icon } from '../icons';
-import { bits, duration, heat, heatColor, pct, temp, tempDefaults, type Unit } from '../format';
+import { bits, duration, heat, heatColor, pct, temp, tempDefaults, type Unit, coolerMode, onOff } from '../format';
 
 function Reading({ p, role, unit, label }: { p?: TempPoint; role: string; unit: Unit; label: string }) {
   if (!p) return null;
@@ -44,7 +44,8 @@ export function ThermalStrip({ s, unit, onOpen, onOpenTemps, tempsActive }: { s:
   const amb = s.ambient;
   const wan = s.wan;
   const ups = s.ups;
-  if (!rows.length && !wan && !ups) return null;
+  const cooler = s.cooler;
+  if (!rows.length && !wan && !ups && !cooler) return null;
   return (
     <section class="thermal" aria-label="Temperatures">
       {amb && (
@@ -68,6 +69,13 @@ export function ThermalStrip({ s, unit, onOpen, onOpenTemps, tempsActive }: { s:
           <span class="th-k"><Icon name="globe" />Internet</span>
           <b class="num">{wan.state !== 'up' ? 'DOWN' : wan.latencyMs !== undefined ? <>{Math.round(wan.latencyMs)}<small>ms</small></> : 'up'}</b>
           <span class="th-sub num">{wan.state === 'up' ? `↓ ${bits(wan.inBps)}  ↑ ${bits(wan.outBps)}` : wan.isp ?? ''}</span>
+        </div>
+      )}
+      {cooler && (
+        <div class={`th-ups th-cooler ${cooler.status} ${cooler.on === true ? 'on' : ''}`} onClick={onOpen ? () => onOpen(cooler.deviceId) : undefined}>
+          <span class="th-k"><Icon name="cooler" />Cooler</span>
+          <b class="num">{onOff(cooler.on)}</b>
+          <span class="th-sub">{[coolerMode(cooler.mode), cooler.powerW !== undefined ? `${Math.round(cooler.powerW)} W` : ''].filter(Boolean).join(' · ')}</span>
         </div>
       )}
       {ups && (

@@ -117,6 +117,23 @@ final class RackLumeTests: XCTestCase {
         XCTAssertEqual(payload.links?.first?.label, "Pulse")
     }
 
+    func testDecodeCooler() throws {
+        func decode(_ on: String) throws -> DeviceDetailResponse {
+            let json = """
+            {"device":{"id":"rackpilot:rp:coolzy","name":"Coolzy","kind":"environment","status":"ok","lastSeen":"2026-12-26T01:00:00Z",
+              "cooler":{"on":\(on),"mode":"auto","reachable":true,"canControl":true,"powerW":212.4,"minOnUntil":"2026-12-26T04:30:00Z"}},
+             "history":[],"sources":[],"canControl":true}
+            """
+            return try JSONDecoder().decode(DeviceDetailResponse.self, from: Data(json.utf8))
+        }
+        let known = try decode("true")
+        XCTAssertEqual(known.canControl, true)
+        XCTAssertEqual(known.device.cooler?.line, "On · automatic · 212 W")
+        let unknown = try decode("null")
+        XCTAssertNil(unknown.device.cooler?.on)
+        XCTAssertEqual(Cooler.stateText(unknown.device.cooler?.on), "Unknown")
+    }
+
     func testDecodeDeviceDetailAndHistory() throws {
         let json = """
         {

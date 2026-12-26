@@ -33,6 +33,7 @@ import (
 	_ "github.com/palermostest25/RackLume/internal/sources/nut"
 	_ "github.com/palermostest25/RackLume/internal/sources/probe"
 	_ "github.com/palermostest25/RackLume/internal/sources/pulse"
+	_ "github.com/palermostest25/RackLume/internal/sources/rackpilot"
 	_ "github.com/palermostest25/RackLume/internal/sources/redfish"
 	_ "github.com/palermostest25/RackLume/internal/sources/snmp"
 	_ "github.com/palermostest25/RackLume/internal/sources/truenas"

@@ -99,6 +99,43 @@ struct UPSInfo: Codable, Sendable {
     let outputV: Double?
 }
 
+/// A rack cooler switched by RackPilot. `on` is nil when its state isn't known right now.
+struct Cooler: Codable, Sendable {
+    let on: Bool?
+    let mode: String
+    let canControl: Bool
+    let powerW: Double?
+    let todayWh: Double?
+    let monthWh: Double?
+    let temperatureC: Double?
+    let temperatureOld: Bool?
+    let onAboveC: Double?
+    let offAtOrBelowC: Double?
+    let minOnUntil: String?
+    let autoPausedUntil: String?
+    let reason: String?
+
+    /// "On · automatic · 212 W"
+    var line: String {
+        [
+            Self.stateText(on),
+            mode == "auto" ? "automatic" : (mode.isEmpty ? nil : "manual"),
+            powerW.map { String(format: "%.0f W", $0) },
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    static func stateText(_ on: Bool?) -> String {
+        guard let on else { return "Unknown" }
+        return on ? "On" : "Off"
+    }
+}
+
+struct CoolerSummary: Codable, Sendable {
+    let deviceId: String
+    let name: String
+    let on: Bool?
+}
+
 struct PortInfo: Codable, Identifiable, Sendable {
     let n: Int
     let name: String?
@@ -216,6 +253,7 @@ struct CardDevice: Codable, Identifiable, Sendable {
     let volumes: [Volume]?
     let disks: [Disk]?
     let ups: UPSInfo?
+    let cooler: Cooler?
     let network: NetworkInfo?
     let guests: CountPair?
     let guestList: [Guest]?
@@ -332,6 +370,7 @@ struct Summary: Codable, Sendable {
     let problems: [ProblemItem]?
     let thermal: [ThermalRow]?
     let wan: WANReading?
+    let cooler: CoolerSummary?
 }
 
 struct BoardRef: Codable, Identifiable, Sendable {
@@ -513,6 +552,7 @@ struct DeviceDetailResponse: Codable, Sendable {
     let sources: [SourceRef]?
     let link: String?
     let demo: Bool?
+    let canControl: Bool?
 }
 
 struct DiscoveredServer: Identifiable, Hashable, Sendable {

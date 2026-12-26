@@ -21,6 +21,7 @@ const paths: Record<string, JSX.Element> = {
   unknown: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" /></>,
   gpu: <><rect x="2" y="7" width="20" height="10" rx="2" /><circle cx="9" cy="12" r="2.5" /><circle cx="16" cy="12" r="2.5" /><path d="M5 17v3" /></>,
   fan: <><circle cx="12" cy="12" r="2" /><path d="M12 10c0-4 1-7 4-7s2 5-2 7M14 12c4 0 7 1 7 4s-5 2-7-2M12 14c0 4-1 7-4 7s-2-5 2-7M10 12c-4 0-7-1-7-4s5-2 7 2" /></>,
+  cooler: <><path d="M12 2v20M4 7l16 10M20 7 4 17" /><path d="m9 3.5 3 2.5 3-2.5M9 20.5l3-2.5 3 2.5M3.5 10.5 7.5 9 7 5M20.5 13.5l-4 1.5.5 4M20.5 10.5l-4-1.5.5-4M3.5 13.5l4 1.5-.5 4" /></>,
   bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
   drop: <path d="M12 3s7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 7-12 7-12Z" />,
   pause: <><path d="M9 6v12M15 6v12" /></>,

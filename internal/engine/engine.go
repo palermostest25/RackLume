@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"math/rand"
 	"path/filepath"
@@ -54,6 +55,8 @@ type runner struct {
 	mu     sync.Mutex
 	status IntegrationStatus
 	devs   []model.Device
+	src    sources.Source
+	cmdAt  time.Time // when the last command finished
 }
 
 // Engine is the composition root for live data.
@@ -229,6 +232,7 @@ func (e *Engine) reconcile(ctx context.Context) {
 			r.status.LastError = "configuration: " + err.Error()
 			continue
 		}
+		r.src = src
 		interval := time.Duration(in.IntervalSec) * time.Second
 		if interval <= 0 {
 			if spec, ok := sources.Get(in.Type); ok {
@@ -242,8 +246,9 @@ func (e *Engine) reconcile(ctx context.Context) {
 	demoOn := st.Settings.DemoMode == "on" || (st.Settings.DemoMode == "auto" && len(st.Integrations) == 0)
 	if demoOn && e.demo == nil {
 		rctx, cancel := context.WithCancel(ctx)
-		e.demo = &runner{cancel: cancel, status: IntegrationStatus{ID: "demo", Type: "demo", Name: "Demo data", Enabled: true}}
-		go e.loop(rctx, e.demo, demo.New(), 5*time.Second)
+		src := demo.New()
+		e.demo = &runner{cancel: cancel, src: src, status: IntegrationStatus{ID: "demo", Type: "demo", Name: "Demo data", Enabled: true}}
+		go e.loop(rctx, e.demo, src, 5*time.Second)
 	} else if !demoOn && e.demo != nil {
 		e.demo.cancel()
 		e.demo = nil
@@ -288,7 +293,11 @@ func (e *Engine) loop(ctx context.Context, r *runner, src sources.Source, interv
 			}
 			r.status.LastError = ""
 			r.status.LastSuccess = time.Now()
-			r.devs = devs
+			// A poll that began before a command finished may carry the
+			// state from before it: wait for the next one.
+			if !r.cmdAt.After(t0) {
+				r.devs = devs
+			}
 			r.status.Devices = len(devs)
 		}
 		r.mu.Unlock()
@@ -299,6 +308,61 @@ func (e *Engine) loop(ctx context.Context, r *runner, src sources.Source, interv
 		case <-time.After(interval):
 		}
 	}
+}
+
+// Errors from Command that are the caller's fault, not the controller's.
+var (
+	ErrNoCooler   = errors.New("this device has no cooler to control")
+	ErrBadCommand = errors.New("command must be on, off or auto")
+)
+
+// Command sends on/off/auto for the cooler of a device to the system that owns
+// it, and shows the state that was read back right away.
+func (e *Engine) Command(ctx context.Context, deviceID, command string) (*model.Cooler, error) {
+	switch command {
+	case sources.CommandOn, sources.CommandOff, sources.CommandAuto:
+	default:
+		return nil, ErrBadCommand
+	}
+	d, ok := e.View().Lookup(deviceID)
+	if !ok || d.Cooler == nil {
+		return nil, ErrNoCooler
+	}
+	if !d.Cooler.CanControl {
+		return nil, errors.New("this cooler does not accept commands right now")
+	}
+	e.mu.Lock()
+	r := e.runners[d.Cooler.Integration]
+	if r == nil && d.Demo {
+		r = e.demo
+	}
+	e.mu.Unlock()
+	if r == nil {
+		return nil, ErrNoCooler
+	}
+	ctl, ok := r.src.(sources.Controller)
+	if !ok {
+		return nil, ErrNoCooler
+	}
+	nd, err := ctl.Command(ctx, d.Cooler.RemoteID, command)
+	r.mu.Lock()
+	r.cmdAt = time.Now()
+	if err == nil {
+		// Composed views share the old slice: replace it, don't edit it.
+		devs := append([]model.Device(nil), r.devs...)
+		for i := range devs {
+			if devs[i].ID == nd.ID {
+				devs[i] = nd
+			}
+		}
+		r.devs = devs
+	}
+	r.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	e.Kick()
+	return nd.Cooler, nil
 }
 
 // View returns the current composed view.

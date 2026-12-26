@@ -155,3 +155,22 @@ func TestMergedCriticalHardwareMakesHostCritical(t *testing.T) {
 		}
 	}
 }
+
+func TestStaleCoolerHasNoState(t *testing.T) {
+	now := time.Now()
+	on := true
+	d := model.Device{ID: "c", Name: "Coolzy", SourceSeverity: model.StatusOK, LastSeen: now, ExpectedInterval: 30,
+		Cooler: &model.Cooler{On: &on, PowerW: model.F(200), Mode: "auto"},
+		Power:  []model.Sensor{{ID: "p", Value: model.F(200), Unit: "W", Valid: true}}}
+	st := &store.State{}
+	if v, _, _ := Compose([]model.Device{d}, st, now); v[0].Cooler.On == nil {
+		t.Fatal("fresh state lost")
+	}
+	v, _, _ := Compose([]model.Device{d}, st, now.Add(2*time.Minute))
+	if v[0].Cooler.On != nil || v[0].Cooler.PowerW != nil || v[0].Power[0].Valid {
+		t.Errorf("stale cooler still shows a state: %+v", v[0].Cooler)
+	}
+	if d.Cooler.On == nil || !d.Power[0].Valid {
+		t.Error("the poller's own copy was changed")
+	}
+}

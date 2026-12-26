@@ -419,6 +419,9 @@ public final class MainActivity extends Activity {
             String val = s.ups.charge != null ? String.format(Locale.US, "%.0f%%", s.ups.charge) : s.ups.text;
             addPillTile(strip, "UPS", val, Theme.statusColor(s.ups.status), s.ups.deviceId, s.ups.name);
         }
+        if (s.cooler != null) {
+            addPillTile(strip, "COOLER", s.cooler.cooler.stateText(), s.cooler.cooler.color(), s.cooler.deviceId, s.cooler.name);
+        }
         if (s.wan != null) {
             String val = s.wan.latencyMs != null ? String.format(Locale.US, "%.0fms", s.wan.latencyMs) : s.wan.state;
             addPillTile(strip, "WAN", val, Theme.statusColor(s.wan.status), s.wan.deviceId, s.wan.name);
@@ -552,6 +555,12 @@ public final class MainActivity extends Activity {
             if (d.ups.loadPercent != null) u.append(String.format(Locale.US, " · %.0f%% load", d.ups.loadPercent));
             if (d.ups.runtimeSec != null) u.append(" · ").append(Theme.formatDuration(Math.round(d.ups.runtimeSec)));
             TextView tv = Theme.mono(this, u.toString(), 12f, d.ups.onBattery ? Theme.WARN : Theme.TEAL, false);
+            tv.setPadding(0, Theme.dp(this, 7), 0, 0);
+            card.addView(tv);
+        }
+
+        if (d.cooler != null) {
+            TextView tv = Theme.mono(this, d.cooler.line(), 12f, d.cooler.color(), false);
             tv.setPadding(0, Theme.dp(this, 7), 0, 0);
             card.addView(tv);
         }
@@ -1177,6 +1186,7 @@ public final class MainActivity extends Activity {
                     Models.Sensor pt = dev.primaryTempSensor();
                     if (pt != null && pt.value != null) stat = Theme.formatTemp(pt.value, tu);
                     else if (dev.ups != null && dev.ups.charge != null) stat = String.format(Locale.US, "%.0f%%", dev.ups.charge);
+                    else if (dev.cooler != null) stat = dev.cooler.stateText();
                     else if (dev.cpu != null) stat = String.format(Locale.US, "CPU %.0f%%", dev.cpu);
                     if (!stat.isEmpty()) chassis.addView(Theme.mono(this, stat, 12f, stCol, true));
                     chassis.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View vw) { openDevice(dev.id, dev.name); } });

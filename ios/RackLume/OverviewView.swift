@@ -98,6 +98,12 @@ struct OverviewView: View {
                 let txt = ups.charge.map { String(format: "%.0f%%", $0) } ?? ups.text
                 summaryTile("UPS", txt, RLTheme.statusColor(ups.status))
             }
+            if let cooler = s.cooler {
+                NavigationLink(value: cooler.deviceId) {
+                    summaryTile("COOLER", Cooler.stateText(cooler.on), cooler.on == true ? RLTheme.teal : (cooler.on == nil ? RLTheme.muted : RLTheme.text))
+                }
+                .buttonStyle(.plain)
+            }
             if let wan = s.wan {
                 let txt = wan.latencyMs.map { String(format: "%.0fms", $0) } ?? wan.state
                 summaryTile("WAN", txt, RLTheme.statusColor(wan.status))
@@ -252,6 +258,12 @@ struct DeviceCardView: View {
                 Text(upsLine(ups))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(ups.onBattery ? RLTheme.warn : RLTheme.teal)
+            }
+
+            if let cooler = device.cooler {
+                Text(cooler.line)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(cooler.on == true ? RLTheme.teal : RLTheme.muted)
             }
 
             if let line = networkLine {

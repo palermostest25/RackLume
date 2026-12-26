@@ -17,6 +17,7 @@ RackLume runs next to an unmodified [Pulse](https://github.com/rcourtman/Pulse) 
   - **Checkmk** host/service alert rollup
   - **Service checks (HTTP/HTTPS/TCP)** with latency and TLS certificate expiry checks
   - **HTTP / JSON sensors** for rack air temperature & humidity (Home Assistant, ESPHome, or the bundled read-only **Elitech USB logger** helper for both newer `246c:9001` HID and legacy serial models)
+- **Rack cooler, via [RackPilot](https://github.com/palermostest25/RackPilot):** on/off state, power draw, why it is running and how long it will stay on, in the top strip, on its own tile and in the iOS and Android apps, with On / Off / Automatic for administrators.
 - **Boards:** automatic or hand-picked device lists, auto-rotation, live preview at 720p/1080p, and export/import.
 - **Google TV / Android TV app** (`android/`): auto-discovers your server, lets the TV dim and sleep normally and returns to the wall when woken with the remote, updates directly from your RackLume server, and pairs by 6-character code (nothing to type on the TV, no tokens in URLs). Also supports remote reload/paging/pause and optional Fully Kiosk control.
 - **Native mobile apps** (`ios/` SwiftUI for iPhone/iPad + `android-mobile/` native APK for Android): live SSE telemetry, LAN auto-discovery, Admin login or 6-character display pairing, Wall / Thermal / Rack / Alerts / Settings tabs, native 2-hour history charts, quick links, and in-app Web Admin. Hosted directly by your server at `/mobile`.
@@ -24,7 +25,7 @@ RackLume runs next to an unmodified [Pulse](https://github.com/rcourtman/Pulse) 
 - **Notifications** via ntfy or webhook for RackLume's own adapters. Pulse already alerts on its hosts, so you don't get duplicates.
 - **Demo mode**, shown only while nothing real is connected and always labelled **DEMO**.
 
-RackLume never changes anything on your devices. Every adapter is read-only.
+RackLume only reads your devices, with one exception: if you connect RackPilot, a signed-in administrator can switch the **rack cooler** on, off or back to automatic. RackPilot does the switching; paired TVs and phones only see the state.
 
 ---
 
@@ -146,6 +147,7 @@ Go to **Administration → Integrations → Add**. Each form has a **Test connec
 | **SNMP device** | Switch, router or PDU address. Prefer v3 with authPriv credentials; v2c is only for a trusted management VLAN. Custom OIDs use one line each: `label\|OID\|unit\|scale\|role`. |
 | **Server BMC (Redfish)** | BMC URL (iLO, iDRAC, Supermicro, XCC) and a read-only BMC user. Pin the self-signed certificate's SHA-256 rather than skipping TLS. |
 | **Rack Fan Control** | [Rack Fan Control](https://github.com/palermostest25/rack-fan-control) URL, its *thermal* token (read-only), and its CA from `/ca.crt`. Shows CPU packages, inlet, fan speeds, profile and faults per server, and links to the controller. Merge each onto its server under **Devices**. |
+| **RackPilot cooler** | RackPilot URL (`https://…:8787`), a cooler token created in RackPilot, and its certificate's SHA-256 fingerprint. The plug, the temperature rule and the minimum run time live in RackPilot, so cooling keeps working when RackLume is down. |
 | **TrueNAS temperatures** | TrueNAS SCALE URL, read-only API key, and pinned certificate fingerprint (for CPU & per-drive temps). |
 | **Checkmk** | Checkmk site URL, automation username and secret to roll up Checkmk host/service problems onto the wall. |
 | **Service checks (Probe)** | One `Group / Name = https://...` or `tcp://host:port` per line for HTTP/HTTPS/TCP uptime, latency and cert expiry. |

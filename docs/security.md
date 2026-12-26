@@ -1,6 +1,6 @@
 # Security model
 
-RackLume is a monitoring display for a home or small-lab LAN. It is designed so that a stolen TV or a leaked screenshot gives an attacker nothing useful, and so that RackLume itself cannot change your infrastructure.
+RackLume is a monitoring display for a home or small-lab LAN. It is designed so that a stolen TV or a leaked screenshot gives an attacker nothing useful, and so that RackLume itself cannot change your infrastructure, apart from switching a rack cooler if you connect one.
 
 ## Read-only by construction
 
@@ -11,6 +11,7 @@ RackLume is a monitoring display for a home or small-lab LAN. It is designed so 
 | **SNMP** | GET/WALK only. Use a v3 user with a read-only view. |
 | **Redfish** | HTTP GET only. Use a BMC account with the ReadOnly role. |
 | **HTTP sensor** | GET only, with no redirects followed. |
+| **RackPilot cooler** | **Not read-only.** Reads the cooler and can send exactly `on`, `off` or `auto`, only on an administrator's request. The token should be a RackPilot cooler token, which can do nothing else. Paired displays and the public view cannot send commands. |
 | **Fully Kiosk** | Allow-listed display commands only (screen on/off, bring to front, start URL, screenshot). |
 
 The Proxmox user suggested in the README has the `PVEAuditor` role plus `VM.GuestAgent.Audit` only.

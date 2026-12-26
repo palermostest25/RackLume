@@ -261,6 +261,29 @@ final class ApiClient {
         }
     }
 
+    /** Sends on, off or auto; the server passes it to RackPilot and answers after the plug was read back. */
+    static void coolerCommand(String base, String cookie, String deviceId, String command) throws Exception {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(base + "/api/devices/" + URLEncoder.encode(deviceId, "UTF-8") + "/cooler").openConnection();
+            h.setRequestMethod("POST");
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(30000);
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "application/json");
+            h.setRequestProperty("X-RackLume", "1");
+            if (cookie != null && !cookie.isEmpty()) h.setRequestProperty("Cookie", cookie);
+            OutputStream os = h.getOutputStream();
+            os.write(new JSONObject().put("command", command).toString().getBytes("UTF-8"));
+            os.close();
+            int code = h.getResponseCode();
+            String body = readBody(h);
+            if (code != 200) throw new ApiException(code, parseErr(body, code));
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
     /** Long-lived SSE consumer for /api/stream with automatic reconnect. */
     static final class StreamClient {
         interface Listener {

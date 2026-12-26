@@ -134,6 +134,88 @@ public final class DeviceDetailActivity extends Activity {
         parent.addView(row);
     }
 
+    private void renderCooler(final Models.Device d, boolean canControl) {
+        final Models.Cooler c = d.cooler;
+        LinearLayout sec = section("Cooler");
+        sec.addView(Theme.text(this, c.line(), 20f, c.color(), true));
+        if (c.reason != null) {
+            TextView why = Theme.text(this, c.reason, 13f, Theme.MUTED, false);
+            why.setPadding(0, Theme.dp(this, 3), 0, 0);
+            sec.addView(why);
+        }
+        if (canControl) {
+            final LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(0, Theme.dp(this, 12), 0, Theme.dp(this, 8));
+            String[][] cmds = {{"on", "On"}, {"off", "Off"}, {"auto", "Automatic"}};
+            for (int i = 0; i < cmds.length; i++) {
+                final String cmd = cmds[i][0];
+                final TextView b = Theme.button(this, cmds[i][1], cmd.equals(c.mode));
+                b.setGravity(Gravity.CENTER);
+                b.setSelected(cmd.equals(c.mode));
+                b.setMinHeight(Theme.dp(this, 48));
+                b.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        for (int j = 0; j < row.getChildCount(); j++) row.getChildAt(j).setEnabled(false);
+                        row.setAlpha(0.6f);
+                        b.setText("Switching…");
+                        sendCooler(cmd);
+                    }
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (i > 0) lp.leftMargin = Theme.dp(this, 8);
+                row.addView(b, lp);
+            }
+            sec.addView(row);
+        } else {
+            TextView note = Theme.text(this, c.canControl ? "Sign in as administrator to switch it." : "RackPilot is not accepting commands for it.", 12f, Theme.MUTED, false);
+            note.setPadding(0, Theme.dp(this, 8), 0, Theme.dp(this, 6));
+            sec.addView(note);
+        }
+        addLeft(sec, "Stays on at least", c.minOnUntil, " more");
+        addLeft(sec, "Automatic resumes in", c.autoPausedUntil, "");
+        if (c.temperatureC != null) {
+            addRow(sec, "Rack air", Theme.formatTemp(c.temperatureC, tempUnit) + (c.temperatureOld ? " (old)" : ""), c.temperatureOld ? Theme.MUTED : Theme.TEXT);
+        }
+        if (c.onAboveC != null) addRow(sec, "Turns on above", Theme.formatTemp(c.onAboveC, tempUnit), Theme.TEXT);
+        if (c.offAtOrBelowC != null) addRow(sec, "Turns off at or below", Theme.formatTemp(c.offAtOrBelowC, tempUnit), Theme.TEXT);
+        if (c.todayWh != null) addRow(sec, "Used today", String.format(Locale.US, "%.2f kWh", c.todayWh / 1000), Theme.TEXT);
+        if (c.monthWh != null) addRow(sec, "Used this month", String.format(Locale.US, "%.1f kWh", c.monthWh / 1000), Theme.TEXT);
+    }
+
+    private void addLeft(LinearLayout sec, String label, String untilIso, String suffix) {
+        if (untilIso == null) return;
+        long s = (Theme.parseIsoMillis(untilIso) - System.currentTimeMillis()) / 1000;
+        if (s > 0) addRow(sec, label, Theme.formatDuration(Math.max(60, s)) + suffix, Theme.TEAL);
+    }
+
+    private void sendCooler(final String command) {
+        final String base = Prefs.server(this);
+        final String cookie = Prefs.sessionCookie(this);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String err = null;
+                try {
+                    ApiClient.coolerCommand(base, cookie, deviceId, command);
+                } catch (Exception e) {
+                    err = e.getMessage() == null ? "No answer from RackLume" : e.getMessage();
+                }
+                final String msg = err;
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (msg != null) {
+                            new android.app.AlertDialog.Builder(DeviceDetailActivity.this)
+                                    .setTitle("Cooler not switched").setMessage(msg)
+                                    .setPositiveButton(android.R.string.ok, null).show();
+                        }
+                        load();
+                    }
+                });
+            }
+        }).start();
+    }
+
     private void render(Models.DeviceDetail dd) {
         body.removeAllViews();
         if (dd.device == null) return;
@@ -196,6 +278,8 @@ public final class DeviceDetailActivity extends Activity {
                 sec.addView(tv);
             }
         }
+
+        if (d.cooler != null) renderCooler(d, dd.canControl);
 
         // UPS details
         if (d.ups != null) {

@@ -5,13 +5,14 @@
 import type { CardDevice, Check, Guest, Sensor, Status } from '../types';
 import type { Size } from '../layout';
 import { Icon, kindIcon } from '../icons';
-import { age, bits, duration, ms, pct, plural, temp, tempUnit, type Unit } from '../format';
+import { age, bits, coolerMode, duration, ms, onOff, pct, plural, temp, tempUnit, timeLeft, type Unit } from '../format';
 import type { CardDevice as CD } from '../types';
 import { Bays, Dots, FillChart, KV, Meter, Ports, Spark, T, Tag, TempBig, dotCounts } from './bits';
 
-export type Shape = 'gateway' | 'switch' | 'ap' | 'ups' | 'env' | 'checks' | 'monitor' | 'docker' | 'host' | 'storage' | 'plain';
+export type Shape = 'gateway' | 'switch' | 'ap' | 'ups' | 'env' | 'cooler' | 'checks' | 'monitor' | 'docker' | 'host' | 'storage' | 'plain';
 
 export function shapeOf(d: CardDevice): Shape {
+  if (d.cooler) return 'cooler';
   if (d.kind === 'service') return d.sources?.some(s => s.type === 'checkmk') ? 'monitor' : 'checks';
   if (d.network?.wan !== undefined && d.network.wan !== '') return 'gateway';
   if (d.kind === 'network' && d.icon === 'wifi') return 'ap';
@@ -56,6 +57,7 @@ export function Tile(p: TileProps) {
       case 'switch': return <SwitchBody d={d} unit={p.unit} h={h} />;
       case 'ap': return <APBody d={d} unit={p.unit} />;
       case 'ups': return <UPSBody d={d} unit={p.unit} h={h} />;
+      case 'cooler': return <CoolerBody d={d} unit={p.unit} />;
       case 'env': return <EnvBody d={d} unit={p.unit} />;
       case 'checks': return <ChecksBody d={d} w={w} h={h} />;
       case 'monitor': return <MonitorBody d={d} h={h} />;
@@ -328,6 +330,24 @@ function EnvBody({ d, unit }: { d: CardDevice; unit: Unit }) {
       <div class="facts-col">
         {d.humidity !== undefined && <KV k="Humidity">{Math.round(d.humidity)}%</KV>}
         {temps.slice(1, 3).map(s => <KV key={s.id} k={s.label}><T v={s.value} role={s.role} unit={unit} /></KV>)}
+      </div>
+    </div>
+  );
+}
+
+function CoolerBody({ d, unit }: { d: CardDevice; unit: Unit }) {
+  const c = d.cooler!;
+  const min = timeLeft(c.minOnUntil), paused = timeLeft(c.autoPausedUntil);
+  return (
+    <div class="cooler">
+      <div class={`cooler-state ${c.on === true ? 'on' : c.on === false ? 'off' : 'unknown'}`}>
+        <Icon name="cooler" />
+        <div><b>{onOff(c.on)}</b><span>{coolerMode(c.mode)}</span></div>
+      </div>
+      <div class="facts-col">
+        {c.powerW !== undefined && <KV k="Draw">{Math.round(c.powerW)} W</KV>}
+        {min ? <KV k="Stays on">{min}</KV> : paused ? <KV k="Auto in">{paused}</KV>
+          : c.temperatureC !== undefined && !c.temperatureOld ? <KV k="Rack air">{temp(c.temperatureC, unit)}°</KV> : null}
       </div>
     </div>
   );

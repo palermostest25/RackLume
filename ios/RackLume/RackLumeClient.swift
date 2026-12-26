@@ -328,6 +328,23 @@ struct RackLumeClient: Sendable {
         return try JSONDecoder().decode(DeviceDetailResponse.self, from: data)
     }
 
+    /// Sends on, off or auto. The server passes it to RackPilot and answers after the plug was read back.
+    func coolerCommand(base: String, cookie: String?, deviceId: String, command: String) async throws {
+        guard let enc = deviceId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { throw APIError.invalidURL }
+        var req = try makeRequest("\(base)/api/devices/\(enc)/cooler", method: "POST", cookie: cookie, csrf: true)
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONEncoder().encode(["command": command])
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForResource = 30
+        cfg.httpShouldSetCookies = false
+        let slow = URLSession(configuration: cfg)
+        defer { slow.finishTasksAndInvalidate() }
+        let (data, resp) = try await slow.data(for: req)
+        guard let http = resp as? HTTPURLResponse else { throw APIError.invalidURL }
+        guard http.statusCode == 200 else { throw parseError(data, status: http.statusCode) }
+    }
+
     func fetchTemps(
         base: String,
         cookie: String?,

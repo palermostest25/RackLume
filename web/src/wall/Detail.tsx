@@ -3,9 +3,9 @@
 // D-pad scrolls. Everything the device reports is here.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import type { Check, Device, Guest, Sensor, TempSeriesOut } from '../types';
+import type { Check, Cooler, Device, Guest, Sensor, TempSeriesOut } from '../types';
 import { Icon, kindIcon } from '../icons';
-import { age, bits, bytes, duration, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
+import { age, bits, bytes, clock, coolerMode, duration, onOff, timeLeft, wh, ms, pct, temp, tempDefaults, tempUnit, type Unit } from '../format';
 import { Bays, Meter, Ports, Scale, Spark, T, Tag } from './bits';
 import { TempLineChart } from './TempsView';
 
@@ -18,6 +18,7 @@ interface DetailResp {
   retentionHours?: number;
   sources: { integration: string; type: string; detail?: string; lastSeen: string }[];
   link?: string;
+  canControl?: boolean;
 }
 
 function Trend({ pts, label, fmt, color }: { pts: (number | undefined)[]; label: string; fmt: (v: number) => string; color: string }) {
@@ -100,6 +101,44 @@ function CheckTable({ list }: { list: Check[] }) {
   );
 }
 
+const COMMANDS = [['on', 'On'], ['off', 'Off'], ['auto', 'Automatic']] as const;
+
+function CoolerPanel({ id, c, unit, canControl, onChange }: { id: string; c: Cooler; unit: Unit; canControl: boolean; onChange: (c: Cooler) => void }) {
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+  const send = async (command: string) => {
+    setBusy(command); setErr('');
+    try { onChange((await api.post<{ cooler: Cooler }>(`/api/devices/${encodeURIComponent(id)}/cooler`, { command })).cooler); }
+    catch (e: any) { setErr(String(e?.message || e)); }
+    finally { setBusy(''); }
+  };
+  const t = (v: number) => `${temp(v, unit)}${tempUnit(unit)}`;
+  const min = timeLeft(c.minOnUntil), paused = timeLeft(c.autoPausedUntil);
+  return (
+    <section class="panel"><h3><Icon name="cooler" />Cooler</h3>
+      <div class={`cooler-state big ${c.on === true ? 'on' : c.on === false ? 'off' : 'unknown'}`}>
+        <Icon name="cooler" />
+        <div><b>{onOff(c.on)}</b><span>{coolerMode(c.mode)}{c.powerW !== undefined ? ` · ${Math.round(c.powerW)} W` : ''}</span></div>
+      </div>
+      {c.reason && <div class="note">{c.reason}</div>}
+      {canControl
+        ? <div class="seg cooler-seg" role="group" aria-label="Cooler control">
+          {COMMANDS.map(([k, label]) => <button key={k} class={c.mode === k ? 'on' : ''} aria-pressed={c.mode === k} disabled={!!busy} onClick={() => send(k)}>{busy === k ? 'Switching…' : label}</button>)}
+        </div>
+        : <div class="note">{c.canControl ? 'Sign in as administrator to switch it.' : 'RackPilot is not accepting commands for it.'}</div>}
+      {err && <div class="msg err" role="alert">{err}</div>}
+      {c.onSince && c.on && <div class="kv"><span>On since</span><b class="num">{clock(new Date(c.onSince), true)} · {duration((Date.now() - Date.parse(c.onSince)) / 1000)}</b></div>}
+      {min && <div class="kv"><span>Stays on at least</span><b class="num">{min} more</b></div>}
+      {paused && <div class="kv"><span>Automatic resumes in</span><b class="num">{paused}</b></div>}
+      {c.temperatureC !== undefined && <div class="kv"><span>Rack air</span><b class="num">{t(c.temperatureC)}{c.temperatureOld ? <span class="muted"> · old reading{c.temperatureAt ? `, ${age(c.temperatureAt)}` : ''}</span> : null}</b></div>}
+      {c.onAboveC !== undefined && <div class="kv"><span>Turns on above</span><b class="num">{t(c.onAboveC)}</b></div>}
+      {c.offAtOrBelowC !== undefined && <div class="kv"><span>Turns off at or below</span><b class="num">{t(c.offAtOrBelowC)}</b></div>}
+      {c.todayWh !== undefined && <div class="kv"><span>Used today</span><b class="num">{wh(c.todayWh)}</b></div>}
+      {c.monthWh !== undefined && <div class="kv"><span>Used this month</span><b class="num">{wh(c.monthWh)}</b></div>}
+    </section>
+  );
+}
+
 export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose: () => void }) {
   const [data, setData] = useState<DetailResp | null>(null);
   const [err, setErr] = useState('');
@@ -166,6 +205,7 @@ export function Detail({ id, unit, onClose }: { id: string; unit: Unit; onClose:
                   <ul class="reasons">{d.reasons!.map((r, i) => <li key={i} class={r.severity}><Icon name={r.severity === 'critical' ? 'critical' : r.severity === 'warning' ? 'warning' : 'unknown'} />{r.text}</li>)}</ul>
                 </section>
               )}
+              {d.cooler && <CoolerPanel id={d.id} c={d.cooler} unit={unit} canControl={!!data!.canControl} onChange={cooler => setData(x => x && x.device.id === d.id ? { ...x, device: { ...x.device, cooler } } : x)} />}
               {(d.temps?.length ?? 0) > 0 && <section class="panel"><h3><Icon name="thermometer" />Temperatures</h3><SensorList list={d.temps!} unit={unit} showAll={showAll} /></section>}
               {tempSeries.length > 0 && (
                 <section class="panel wide">

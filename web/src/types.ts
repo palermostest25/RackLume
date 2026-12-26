@@ -14,6 +14,14 @@ export interface Volume { id: string; name: string; kind: string; usage?: Usage;
 export interface Disk { id: string; device: string; model?: string; serial?: string; type?: string; sizeBytes?: number; temperature?: number; health?: string; status: Status; notes?: string[]; pool?: string }
 export interface GPU { id: string; name: string; temperature?: number; hotspot?: number; utilization?: number; memory?: Usage; powerW?: number }
 export interface UPS { onBattery: boolean; lowBattery: boolean; statusText: string; charge?: number; runtimeSec?: number; loadPercent?: number; inputV?: number; outputV?: number }
+/** A rack cooler switched by RackPilot. `on` is null when its state isn't known right now. */
+export interface Cooler {
+  on: boolean | null; mode: 'on' | 'off' | 'auto' | string; reachable: boolean; canControl: boolean;
+  powerW?: number; todayWh?: number; monthWh?: number;
+  temperatureC?: number; temperatureAt?: string; temperatureOld?: boolean;
+  onAboveC?: number; offAtOrBelowC?: number; minOnSec?: number;
+  onSince?: string; minOnUntil?: string; autoPausedUntil?: string; reason?: string;
+}
 export interface Port { n: number; name?: string; up: boolean; speedMbps?: number; poe?: boolean; uplink?: boolean; sfp?: boolean; disabled?: boolean; rateBps?: number }
 export interface Network {
   portsUp: number; portsTotal: number; inBps?: number; outBps?: number; errors?: number; uplink?: string;
@@ -31,7 +39,7 @@ export interface Device {
   status: Status; reasons?: Reason[]; lastSeen: string; expectedIntervalSec: number;
   cpu?: number; cpuCount?: number; memory?: Usage; swap?: Usage; uptimeSec?: number;
   temps?: Sensor[]; fans?: Sensor[]; power?: Sensor[]; other?: Sensor[]; primarySensor?: string;
-  gpus?: GPU[]; volumes?: Volume[]; disks?: Disk[]; ups?: UPS; network?: Network;
+  gpus?: GPU[]; volumes?: Volume[]; disks?: Disk[]; ups?: UPS; network?: Network; cooler?: Cooler;
   guests?: Count; guestList?: Guest[]; apps?: Count; checks?: Check[]; links?: Link[];
   facts?: Fact[]; sources: SourceRef[]; link?: string;
 }
@@ -55,6 +63,7 @@ export interface Summary {
   ups?: { name: string; text: string; charge?: number; runtimeSec?: number; status: Status; deviceId: string };
   problems?: { deviceId: string; name: string; status: Status; text: string }[];
   thermal?: ThermalRow[]; wan?: WAN;
+  cooler?: { deviceId: string; name: string; on: boolean | null; mode: string; powerW?: number; status: Status };
 }
 
 export interface Board {

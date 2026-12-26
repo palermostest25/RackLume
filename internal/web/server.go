@@ -108,6 +108,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/view", s.viewer(s.handleView))
 	mux.Handle("GET /api/stream", s.viewer(s.handleStream))
 	mux.Handle("GET /api/devices/{id}", s.viewer(s.handleDevice))
+	mux.Handle("POST /api/devices/{id}/cooler", s.admin(s.handleCooler))
 	mux.Handle("GET /api/temps", s.viewer(s.handleTemps))
 	mux.Handle("GET /api/temps/export", s.viewer(s.handleTempsExport))
 	// Admin

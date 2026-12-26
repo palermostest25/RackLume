@@ -8,16 +8,66 @@ package demo
 import (
 	"context"
 	"math"
+	"sync"
 	"time"
 
 	"github.com/palermostest25/RackLume/internal/model"
 )
 
 // Source is the demo generator.
-type Source struct{ start time.Time }
+type Source struct {
+	start time.Time
+
+	mu      sync.Mutex
+	on      bool
+	mode    string
+	changed time.Time
+}
 
 // New returns a demo source.
-func New() *Source { return &Source{start: time.Now()} }
+func New() *Source {
+	now := time.Now()
+	return &Source{start: now, on: true, mode: "auto", changed: now.Add(-95 * time.Minute)}
+}
+
+// Command implements sources.Controller for the simulated cooler.
+func (s *Source) Command(_ context.Context, _, command string) (model.Device, error) {
+	now := time.Now()
+	s.mu.Lock()
+	if on := command != "off"; command != "auto" && on != s.on {
+		s.on, s.changed = on, now
+	}
+	s.mode = command
+	s.mu.Unlock()
+	return s.cooler(now), nil
+}
+
+const coolerMinOn = 4 * time.Hour
+
+func (s *Source) cooler(now time.Time) model.Device {
+	s.mu.Lock()
+	on, mode, changed := s.on, s.mode, s.changed
+	s.mu.Unlock()
+	watts, reason := 0.6, "Off: rack air is below 32 °C"
+	c := &model.Cooler{RemoteID: "cooler", On: &on, Mode: mode, Reachable: true, CanControl: true, TodayWh: f(1840), MonthWh: f(31200),
+		TemperatureC: f(31.2), TemperatureAt: &now, OnAboveC: f(32), OffAtOrBelowC: f(30), MinOnSec: int(coolerMinOn.Seconds())}
+	if on {
+		until := changed.Add(coolerMinOn)
+		watts, reason = 212, "On: rack air went above 32 °C"
+		if mode == "on" {
+			reason = "Switched on by hand"
+		}
+		c.OnSince, c.MinOnUntil = &changed, &until
+	} else if mode == "off" {
+		until := changed.Add(coolerMinOn)
+		reason, c.AutoPausedUntil = "Switched off by hand", &until
+	}
+	c.PowerW, c.Reason = f(watts), reason
+	return model.Device{ID: "demo:cooler", Name: "rack-cooler", Kind: model.KindEnvironment, Subtitle: "Smart plug", Icon: "cooler", Demo: true,
+		SourceStatus: model.StatusOK, SourceSeverity: model.StatusOK, LastSeen: now, ExpectedInterval: 10, Cooler: c,
+		Power:   []model.Sensor{{ID: "pw", Label: "Cooler power", Unit: "W", Value: f(watts), Valid: true, Source: "demo"}},
+		Sources: []model.SourceRef{{Integration: "demo", Type: "demo", Detail: "simulated", LastSeen: now}}}
+}
 
 func wave(t float64, base, amp, period, phase float64) float64 {
 	return base + amp*math.Sin(2*math.Pi*(t/period)+phase)
@@ -114,5 +164,5 @@ func (s *Source) Poll(_ context.Context) ([]model.Device, error) {
 	env.Temps = []model.Sensor{sensor("t", "Rack temperature", model.RoleAmbient, wave(t, 25.4, 0.4, 300, 0))}
 	env.Other = []model.Sensor{{ID: "h", Label: "Humidity", Role: "humidity", Value: f(math.Round(wave(t, 46, 2, 400, 0))), Unit: "%", Valid: true, Source: "demo"}}
 
-	return []model.Device{pve, nas, dl, pbs, sw, pi, gpuBox, ups, env}, nil
+	return []model.Device{pve, nas, dl, pbs, sw, pi, gpuBox, ups, env, s.cooler(now)}, nil
 }

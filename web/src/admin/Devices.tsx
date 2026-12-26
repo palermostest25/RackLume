@@ -94,7 +94,7 @@ function DeviceDrawer({ d, all, onClose, onSaved }: { d: AdminDevice; all: Admin
         <Field label="Display name"><input class="input" placeholder={dev.name} value={o.name ?? ''} onInput={e => setO({ ...o, name: val(e) || undefined })} /></Field>
         <Field label="Location" help="e.g. Rack U12, shelf"><input class="input" value={o.location ?? ''} onInput={e => setO({ ...o, location: val(e) || undefined })} /></Field>
         <Field label="Kind"><select class="input" value={o.kind ?? ''} onChange={e => setO({ ...o, kind: val(e) || undefined })}><option value="">Automatic ({dev.kind})</option>{KINDS.map(k => <option key={k} value={k}>{k}</option>)}</select></Field>
-        <Field label="Icon"><select class="input" value={o.icon ?? ''} onChange={e => setO({ ...o, icon: val(e) || undefined })}><option value="">Automatic</option>{['server', 'storage', 'backup', 'network', 'ups', 'environment', 'bmc', 'gpu', 'tv', 'other'].map(k => <option key={k} value={k}>{k}</option>)}</select></Field>
+        <Field label="Icon"><select class="input" value={o.icon ?? ''} onChange={e => setO({ ...o, icon: val(e) || undefined })}><option value="">Automatic</option>{['server', 'storage', 'backup', 'network', 'ups', 'environment', 'cooler', 'bmc', 'gpu', 'tv', 'other'].map(k => <option key={k} value={k}>{k}</option>)}</select></Field>
       </div>
       <label class="check"><input type="checkbox" checked={!!o.hidden} onChange={e => setO({ ...o, hidden: checked(e) || undefined })} /> Hide from all boards (still monitored)</label>
 

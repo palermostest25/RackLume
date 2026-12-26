@@ -140,3 +140,14 @@ export function tempStatus(v: number | undefined, warn: number, crit: number): S
 }
 
 export function plural(n: number, one: string, many = one + 's') { return `${n} ${n === 1 ? one : many}`; }
+
+/* ---------------- Cooler ---------------- */
+
+export function onOff(on: boolean | null | undefined): string { return on === true ? 'On' : on === false ? 'Off' : 'Unknown'; }
+export function coolerMode(mode: string): string { return mode === 'auto' ? 'automatic' : mode === 'on' || mode === 'off' ? 'manual' : mode; }
+export function wh(v: number | undefined): string { return v === undefined ? '—' : v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} kWh` : `${Math.round(v)} Wh`; }
+/** Time left until an instant, or undefined once it has passed. */
+export function timeLeft(iso: string | undefined, now = Date.now()): string | undefined {
+  const s = iso ? (Date.parse(iso) - now) / 1000 : NaN;
+  return s > 0 ? duration(Math.max(60, s)) : undefined;
+}

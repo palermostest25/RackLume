@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 // Package sources defines the adapter contract and registry. An adapter turns
-// one configured integration into canonical devices on each poll. Adapters
-// are read-only by design: none of them issues state-changing requests to the
-// monitored equipment.
+// one configured integration into canonical devices on each poll. Polling is
+// read-only by design. The one exception to "RackLume only looks" is the
+// optional Controller interface, used solely to pass an administrator's
+// on/off/auto for the rack cooler to RackPilot.
 package sources
 
 import (
@@ -19,6 +20,19 @@ import (
 // Source polls one integration.
 type Source interface {
 	Poll(ctx context.Context) ([]model.Device, error)
+}
+
+// Commands a Controller accepts.
+const (
+	CommandOn   = "on"
+	CommandOff  = "off"
+	CommandAuto = "auto"
+)
+
+// Controller is a Source that also forwards an administrator's cooler command.
+// It returns the cooler as read back after the command.
+type Controller interface {
+	Command(ctx context.Context, coolerID, command string) (model.Device, error)
 }
 
 // Secret looks up a decrypted secret field of this integration.
